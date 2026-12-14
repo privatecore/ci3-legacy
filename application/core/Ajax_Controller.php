@@ -30,8 +30,12 @@ class Ajax_Controller extends MY_Controller {
 			$this->json_response(lang('core_error_ajax_only'), HTTP_METHOD_NOT_ALLOWED);
 		}
 
-		// load the public language file
+		// load all necessary language files
 		$this->lang->load('public');
+		$this->lang->load('ajax');
+
+		// load all necessary libraries
+		$this->load->library('session');
 	}
 
 	// --------------------------------------------------------------------
@@ -57,7 +61,7 @@ class Ajax_Controller extends MY_Controller {
 
 		// return status FALSE only for: Client and Server error responses,
 		// HTTP status codes: 400 - 499 and 500 - 599, respectively
-		$data[$this->status_field] = $status_code < 400;
+		$data[$this->status_field] ??= $status_code < 400;
 
 		// display the data and exit execution
 		$this->output->_display(json_encode($data));

@@ -1,58 +1,79 @@
-version: '3.9'
+# Don't make changes this file! make a `docker-compose.override.yml` and make your
+# changes there instead.
 
 services:
-  app:
-    container_name: app
+  my-application:
+    container_name: my-application
     build:
       context: ./docker/php
       dockerfile: Dockerfile
       args:
-        - PHP_VERSION=${PHP_VERSION}
-        - PUID=${PUID}
-        - PGID=${PGID}
-    restart: always
-    env_file:
-      - ".env"
+        - PHP_VERSION=${DOCKER_PHP_VERSION:-latest}
+        - USER_ID=${DOCKER_USER_ID:-1000}
+        - GROUP_ID=${DOCKER_GROUP_ID:-1000}
+    environment:
+      - CI_ENV=${DOCKER_CI_ENV:-development}
+    restart: unless-stopped
     volumes:
       - "./docker/php/custom.ini:/usr/local/etc/php/conf.d/custom.ini"
       - ".:/var/www/html"
-  db:
-    container_name: db
-    image: mysql:${MYSQL_VERSION}
-    restart: always
-    env_file:
-      - ".env"
+
+  my-database:
+    container_name: my-database
+    image: mysql:${DOCKER_MYSQL_VERSION:-latest}
+    restart: unless-stopped
+    ports:
+      - ${DOCKER_MYSQL_PORT:-3306}:3306
+    environment:
+      - MYSQL_ROOT_PASSWORD=${DOCKER_MYSQL_ROOT_PASSWORD:-password}
+      - MYSQL_DATABASE=${DOCKER_MYSQL_DATABASE:-development}
+      - MYSQL_USER=${DOCKER_MYSQL_USER:-development}
+      - MYSQL_PASSWORD=${DOCKER_MYSQL_PASSWORD:-password}
     volumes:
       - "./docker/mysql/custom.cnf:/etc/mysql/conf.d/custom.cnf"
       - "./docker/mysql/scripts:/docker-entrypoint-initdb.d"
       - "./docker/mysql/data:/var/lib/mysql"
-  web:
-    container_name: web
-    image: nginx:${NGINX_VERSION}
-    restart: always
+    healthcheck:
+      test: "/usr/bin/mysql --user=root --password=$$MYSQL_ROOT_PASSWORD --execute \"SHOW DATABASES;\""
+      interval: 5s
+      timeout: 10s
+      retries: 40
+
+  my-nginx:
+    container_name: my-nginx
+    image: nginx:${DOCKER_NGINX_VERSION:-latest}
+    restart: unless-stopped
+    ports:
+      - ${DOCKER_NGINX_PORT:-8080}:80
+      - ${DOCKER_NGINX_SSL_PORT:-8443}:443
+    environment:
+      - NGINX_HOST=${DOCKER_NGINX_HOST:-localhost}
+      - CI_ENV=${DOCKER_CI_ENV:-development}
+      - CI_APP=${DOCKER_CI_APP:-my-application}
     volumes:
-      - "./docker/nginx/default.conf:/etc/nginx/conf.d/default.conf"
+      - "./docker/nginx/default.conf.template:/etc/nginx/templates/default.conf.template"
       - "./docker/nginx/snippets/client.conf:/etc/nginx/snippets/client.conf"
       - "./docker/nginx/snippets/gzip.conf:/etc/nginx/snippets/gzip.conf"
       - "./docker/nginx/snippets/iframe.conf:/etc/nginx/snippets/iframe.conf"
       - "./docker/nginx/snippets/security.conf:/etc/nginx/snippets/security.conf"
       - ".:/var/www/html"
     depends_on:
-      - app
-      - db
-    links:
-      - db
+      my-application:
+        condition: service_started
+      my-database:
+        condition: service_healthy
+
+  my-pma:
+    container_name: my-pma
+    image: phpmyadmin
+    restart: unless-stopped
     ports:
-      - "80:80"
-  admin:
-    container_name: admin
-    image: phpmyadmin/phpmyadmin
-    restart: always
-    env_file:
-      - ".env"
+      - ${DOCKER_PMA_PORT:-8081}:80
+    environment:
+      - PMA_HOST=${DOCKER_PMA_HOST:-my-database}
+      - PMA_USER=${DOCKER_PMA_USER:-root}
+      - PMA_PASSWORD=${DOCKER_PMA_PASSWORD:-password}
+      - UPLOAD_LIMIT=${DOCKER_PMA_UPLOAD_LIMIT:-500M}
     depends_on:
-      - db
-    links:
-      - db
-    ports:
-      - "81:80"
+      my-database:
+        condition: service_healthy

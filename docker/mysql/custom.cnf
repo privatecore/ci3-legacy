@@ -11,8 +11,8 @@ skip-blackhole
 sql_mode = ONLY_FULL_GROUP_BY,STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_ENGINE_SUBSTITUTION
 
 # Charset and Collation
-character-set-server     = utf8mb4
-collation-server         = utf8mb4_general_ci
+character-set-server    = utf8mb4
+collation-server        = utf8mb4_general_ci
 skip-character-set-client-handshake
 
 #
@@ -21,7 +21,5 @@ skip-character-set-client-handshake
 # InnoDB is enabled by default with a 10MB datafile in /var/lib/mysql/.
 # Read the manual for more InnoDB related options. There are many!
 #
-default_storage_engine   = InnoDB
-innodb_flush_method      = O_DIRECT
-innodb_ft_min_token_size = 4
-innodb_ft_max_token_size = 17
+default_storage_engine  = InnoDB
+innodb_flush_method     = O_DIRECT

@@ -19,9 +19,9 @@ server {
 		try_files $uri /index.php?/$request_uri;
 
 		location = /index.php {
-			fastcgi_pass   app:9000;
+			fastcgi_pass   $CI_APP:9000;
 			fastcgi_index  index.php;
-			fastcgi_param  CI_ENV  development;
+			fastcgi_param  CI_ENV  $CI_ENV;
 			fastcgi_param  SCRIPT_FILENAME  $realpath_root$fastcgi_script_name;
 			fastcgi_param  DOCUMENT_ROOT    $realpath_root;
 			include        fastcgi_params;

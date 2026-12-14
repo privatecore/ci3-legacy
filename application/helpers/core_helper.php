@@ -117,100 +117,39 @@ if ( ! function_exists('array_to_csv'))
 		{
 			try
 			{
-				// set the headers for file download
-				header('Content-type: text/csv');
-				header('Content-Description: File Transfer');
+				$separator = ';';
+
+				header('Content-type: text/csv;charset=utf-8');
 				header('Content-Disposition: attachment; filename="'.$filename.'";');
 				header('Expires: 0');
 				header('Content-Transfer-Encoding: binary');
 				header('Cache-Control: private, no-transform, no-store, must-revalidate');
 
-				$output = @fopen('php://output', 'w');
+				$fp = fopen('php://output', 'w');
 
-				// used to determine header row
-				$header_displayed = FALSE;
+				$append_header = TRUE;
 				foreach ($array as $row)
 				{
-					if ( ! $header_displayed)
+					if ($append_header)
 					{
-						// use the array keys as the header row
-						fputcsv($output, array_keys($row));
-						$header_displayed = TRUE;
+						fputcsv($fp, array_keys($row), $separator);
+						$append_header = FALSE;
 					}
 
 					$row = array_map(function($value) {
-						is_array($value) && $value = implode(PHP_EOL, $value);
-						return $value;
+						return is_float($value) ? number_format($value, 2, ',', '') : (
+							is_array($value) ? json_encode($value) : $value
+						);
 					}, $row);
 
-					// insert the data
-					fputcsv($output, $row);
+					fputcsv($fp, $row, $separator);
 				}
 
-				fclose($output);
+				fclose($fp);
 			}
 			catch (Exception $e) {}
 		}
 
-		exit;
-	}
-}
-
-// ------------------------------------------------------------------------
-
-if ( ! function_exists('has_children'))
-{
-	/**
-	 * Check if tree has at least one child with id
-	 *
-	 * @param  array $tree
-	 * @param  int   $id
-	 * @return bool
-	 */
-	function has_children($tree, $id)
-	{
-		foreach ($tree as $item)
-		{
-			if ($item['parent_id'] == $id)
-			{
-				return TRUE;
-			}
-		}
-
-		return FALSE;
-	}
-}
-
-// ------------------------------------------------------------------------
-
-if ( ! function_exists('format_tree'))
-{
-	/**
-	 * Format tree array to make it usable as options
-	 *
-	 * @param  array  $tree
-	 * @param  string $primary_key
-	 * @param  int    $parent
-	 * @return array
-	 */
-	function format_tree($tree, $primary_key, $parent = 0)
-	{
-		$result = [];
-
-		foreach ($tree as $item)
-		{
-			if ($item['parent_id'] == $parent)
-			{
-				$result[$item[$primary_key]] = $item;
-
-				if (has_children($tree, $item[$primary_key]))
-				{
-					$nodes = format_tree($tree, $primary_key, $item[$primary_key]);
-					$result = $result + $nodes;
-				}
-			}
-		}
-
-		return $result;
+		exit(EXIT_SUCCESS);
 	}
 }

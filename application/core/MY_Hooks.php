@@ -28,7 +28,7 @@ class MY_Hooks extends CI_Hooks {
 	 * @param	array	$params Hook parameters
 	 * @return	bool	TRUE on success or FALSE on failure
 	 */
-	public function call_hook($which = '', $params = [])
+	public function call_hook($which = '', $params = array())
 	{
 		if ( ! $this->enabled OR ! isset($this->hooks[$which]))
 		{
@@ -61,7 +61,7 @@ class MY_Hooks extends CI_Hooks {
 	 * @param	array	$params	Hook parameters
 	 * @return	bool	TRUE on success or FALSE on failure
 	 */
-	protected function _run_hook($data, $params = [])
+	protected function _run_hook($data, $params = array())
 	{
 		// Closures/lambda functions and array($object, 'method') callables
 		if (is_callable($data))

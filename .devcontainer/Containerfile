@@ -1,0 +1,55 @@
+FROM debian:trixie-slim
+
+LABEL org.opencontainers.image.title="dev-php" \
+      org.opencontainers.image.description="PHP dev environment: CodeIgniter 3" \
+      org.opencontainers.image.authors="vscode"
+
+ARG DEBIAN_FRONTEND=noninteractive
+
+RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
+    --mount=type=cache,target=/var/lib/apt,sharing=locked \
+    apt-get update && apt-get install -y --no-install-recommends \
+    git \
+    curl \
+    unzip \
+    openssh-client \
+    php-cli \
+    php-mbstring \
+    php-xml \
+    php-curl \
+    php-zip \
+    php-mysql \
+    php-pgsql \
+    php-sqlite3 \
+    php-intl \
+    php-gd \
+    php-bcmath \
+    php-tokenizer \
+    php-redis \
+    php-xdebug \
+    php-imagick \
+    composer \
+    nodejs \
+    npm
+
+# Configure Xdebug 3 for PHP Tools debugging.
+# In a devcontainer the PHP Tools debug server runs inside the container,
+# so client_host (127.0.0.1) and client_port (9003) are correct by default
+# and do not need to be set explicitly.
+#   mode=debug    - enables step debugging
+#   mode=develop  - enables improved var_dump() output and error reporting
+RUN PHP_VER=$(php -r 'echo PHP_MAJOR_VERSION.".".PHP_MINOR_VERSION;') && \
+    printf '[xdebug]\nxdebug.mode=debug,develop\nxdebug.start_with_request=yes\n' \
+    > /etc/php/${PHP_VER}/cli/conf.d/99-xdebug-dev.ini
+
+ARG USERNAME=vscode
+ARG USER_UID=1000
+ARG USER_GID=1000
+
+RUN groupadd --gid ${USER_GID} ${USERNAME} \
+ && useradd  --uid ${USER_UID} --gid ${USER_GID} -m -s /bin/bash ${USERNAME}
+
+ENV PATH="/home/${USERNAME}/.composer/vendor/bin:${PATH}"
+
+USER ${USERNAME}
+WORKDIR /workspaces

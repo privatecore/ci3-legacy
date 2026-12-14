@@ -1,0 +1,64 @@
+{
+  "name": "PHP Dev - CodeIgniter 3",
+
+  "build": {
+    "dockerfile": "Containerfile",
+    "args": {
+      "USERNAME": "vscode"
+    }
+  },
+
+  "runArgs": ["--userns=keep-id"],
+  "remoteUser":          "vscode",
+  "containerUser":       "vscode",
+  "updateRemoteUserUID": false,
+
+  "workspaceFolder": "/workspaces/${localWorkspaceFolderBasename}",
+  "shutdownAction":  "stopContainer",
+
+  // Origin remote is SSH (git@github.com) - forward host ssh-agent so git push/pull
+  // works in the terminal w/o copying private keys into the container
+  "mounts": [
+    "source=${localEnv:SSH_AUTH_SOCK},target=/ssh-agent,type=bind"
+  ],
+  "remoteEnv": {
+    "SSH_AUTH_SOCK": "/ssh-agent"
+  },
+
+  "customizations": {
+    "vscode": {
+      "extensions": [
+        "DEVSENSE.phptools-vscode"
+      ],
+      "settings": {
+
+        // PHP version and all installed extensions are auto-detected from this binary
+        "php.executablePath": "/usr/bin/php",
+
+        // CI3 system folder has known mistyped PHPDoc - suppress false warnings
+        "php.problems.scope": "opened",
+        "php.problems.exclude": {
+          "**/system/**": true,
+          "**/vendor/**": true
+        },
+
+        // Formatting
+        "php.format.codestyle": "PSR-12",
+        "[php]": {
+          "editor.defaultFormatter": "DEVSENSE.phptools-vscode",
+          "editor.formatOnSave": true
+        },
+        "editor.formatOnType": true,    // auto-completes /** PHPDoc blocks on Enter
+
+        // Inlay hints
+        "php.inlayHints.parameters.enabled": true,
+        "php.inlayHints.types.enabled":      true,
+
+        // Debug - must match xdebug.client_port in Containerfile (99-xdebug-dev.ini)
+        "php.debug.port": 9003
+      }
+    }
+  },
+
+  "postCreateCommand": "[ -f composer.json ] && composer install --no-interaction || true"
+}

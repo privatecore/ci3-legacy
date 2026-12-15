@@ -7,7 +7,7 @@ class MY_Model extends CI_Model {
 
 	/**
 	 * This model's default database table. Automatically guessed by pluralising
-	 * the model name.
+	 * the model name. Can be overwritten by set_dbtable method.
 	 *
 	 * @var string
 	 */
@@ -35,10 +35,10 @@ class MY_Model extends CI_Model {
 	 * @var string
 	 */
 	protected $added_key = 'date_added';
-	protected $updated_key = 'date_modified';
+	protected $updated_key = 'date_updated';
 
 	/**
-	 * Support for soft deletes and this model's 'deleted' key
+	 * Support for soft deletes and this model's 'deleted' key.
 	 */
 	protected $soft_delete = TRUE;
 	protected $soft_delete_key = 'deleted';
@@ -51,7 +51,6 @@ class MY_Model extends CI_Model {
 	 *
 	 * @var array
 	 */
-	protected $before_total = array();
 	protected $before_getall = array();
 	protected $after_getall = array();
 	protected $before_get = array();
@@ -62,13 +61,11 @@ class MY_Model extends CI_Model {
 	protected $after_update = array();
 	protected $before_delete = array();
 	protected $after_delete = array();
-	protected $before_dropdown = array();
-	protected $after_dropdown = array();
 
 	protected $callback_parameters = array();
 
 	/**
-	 * Associative array with model related attributes
+	 * Associative array with model related attributes.
 	 *
 	 * @var array
 	 */
@@ -93,13 +90,32 @@ class MY_Model extends CI_Model {
 			$this->load->helper('array');
 		}
 
-		// reset table prefix to default value
+		// reset table name to default value
 		$this->set_dbtable();
 
 		array_unshift($this->after_getall, 'prepare_attributes');
 		array_unshift($this->after_get, 'prepare_attributes');
-		array_unshift($this->before_create, 'protect_attributes');
-		array_unshift($this->before_update, 'protect_attributes');
+		array_unshift($this->before_create, 'protect_attributes(strict)');
+		array_unshift($this->before_update, 'protect_attributes(strict)');
+	}
+
+	// --------------------------------------------------------------------
+
+	/**
+	 * __get magic
+	 *
+	 * Allows models to access CI's loaded classes using the same
+	 * syntax as controllers.
+	 *
+	 * @param string $key
+	 */
+	public function __get($key)
+	{
+		// Debugging note:
+		//	If you're here because you're getting an error message
+		//	saying 'Undefined Property: system/core/Model.php', it's
+		//	most likely a typo in your model code.
+		return get_instance()->$key;
 	}
 
 	// --------------------------------------------------------------------
@@ -107,32 +123,17 @@ class MY_Model extends CI_Model {
 	/**
 	 * reconnect
 	 *
-	 * Simple wrapper for the reconnect method CI_DB_driver. Keep/Reestablish
-	 * the db connection if no queries have been sent for a length of time
-	 * exceeding the server's idle timeout.
+	 * Keep/Reestablish the db connection if no queries have been sent for
+	 * a length of time exceeding the server's idle timeout.
 	 *
 	 * @return $this
 	 */
 	public function reconnect()
 	{
-		$this->db->reconnect();
+		$this->db->close();
+		$this->db->initialize();
+
 		return $this;
-	}
-
-	// --------------------------------------------------------------------
-
-	/**
-	 * DB Prefix
-	 *
-	 * Simple wrapper for the dbprefix method CI_DB_query_builder. It prepend
-	 * a database prefix if one exists in configuration or return prefix.
-	 *
-	 * @param  string $table
-	 * @return string
-	 */
-	public function get_dbprefix($table = '')
-	{
-		return $this->db->dbprefix.$table;
 	}
 
 	// --------------------------------------------------------------------
@@ -140,7 +141,7 @@ class MY_Model extends CI_Model {
 	/**
 	 * set_dbtable
 	 *
-	 * Overwrite model's default database table
+	 * Overwrite model's default database table.
 	 *
 	 * @param  string $table
 	 * @return $this
@@ -156,9 +157,9 @@ class MY_Model extends CI_Model {
 	/**
 	 * set_orders
 	 *
-	 * Set default orders (ORDER BY) for the current query
+	 * Set default orders (ORDER BY) for the current query.
 	 *
-	 * @param  string|array $sort
+	 * @param  array|string $sort
 	 * @param  string       $dir
 	 * @return $this
 	 */
@@ -192,7 +193,7 @@ class MY_Model extends CI_Model {
 	/**
 	 * set_limits
 	 *
-	 * Set default limits (LIMIT) for the current query
+	 * Set default limits (LIMIT) for the current query.
 	 *
 	 * @param  int $limit
 	 * @param  int $offset
@@ -200,7 +201,11 @@ class MY_Model extends CI_Model {
 	 */
 	public function set_limits($limit, $offset = 0)
 	{
-		$this->db->limit($limit, $offset);
+		if ($limit > 0)
+		{
+			$this->db->limit($limit, $offset);
+		}
+
 		return $this;
 	}
 
@@ -209,7 +214,7 @@ class MY_Model extends CI_Model {
 	/**
 	 * set_filters
 	 *
-	 * Set default filters for all the current query
+	 * Set default filters for all the current query.
 	 *
 	 * @param  int|array $params
 	 * @return $this
@@ -264,9 +269,6 @@ class MY_Model extends CI_Model {
 						}
 					}
 					break;
-				case 'id':
-					$this->db->where("{$this->default_table}.{$this->primary_key}", $value);
-					break;
 				case 'q':
 					$field = ctype_digit($value) ? $this->primary_key : $this->search_key;
 					$method = ctype_digit($value) ? 'where' : 'like';
@@ -317,8 +319,6 @@ class MY_Model extends CI_Model {
 	 */
 	public function total_entries()
 	{
-		$this->trigger('before_total');
-
 		if ($this->soft_delete && $this->_temporary_with_deleted !== TRUE)
 		{
 			$this->set_where('where', $this->prepend_table($this->soft_delete_key), (bool) $this->_temporary_only_deleted);
@@ -328,7 +328,7 @@ class MY_Model extends CI_Model {
 			->select($this->prepend_table('*'))
 			->group_by($this->prepend_table($this->primary_key));
 
-		return $this->db->from($this->default_table)->count_all_results();
+		return $this->db->count_all_results($this->default_table);
 	}
 
 	// --------------------------------------------------------------------
@@ -389,35 +389,53 @@ class MY_Model extends CI_Model {
 	 * Get sorted entries from the db with limit/offset and specified filters.
 	 * If limit eq. zero - get all entries w/o limit.
 	 *
+	 * @param  mixed $attrs
 	 * @return array|null
 	 */
-	public function get_all()
+	public function get_all(...$attrs)
 	{
-		$this->trigger('before_getall');
+		$_default_attrs = $this->attributes;
 
-		if ($this->soft_delete && $this->_temporary_with_deleted !== TRUE)
+		if ($attrs)
 		{
-			$this->set_where('where', $this->prepend_table($this->soft_delete_key), (bool) $this->_temporary_only_deleted);
+			in_array($this->primary_key, $attrs) OR array_unshift($attrs, $this->primary_key);
+			$this->attributes = array_intersect_key($this->attributes, array_flip($attrs));
 		}
 
-		$query = $this->db
-			->select($this->prepend_table('*'))
-			->group_by($this->prepend_table($this->primary_key))
-			->get($this->default_table);
-
-		if ($query && $query->num_rows())
+		try
 		{
-			$result = $query->result_array();
+			$this->trigger('before_getall');
 
-			foreach ($result as $key => &$row)
+			if ($this->soft_delete && $this->_temporary_with_deleted !== TRUE)
 			{
-				$row = $this->trigger('after_getall', $row, ($key == count($result) - 1));
+				$this->set_where('where', $this->prepend_table($this->soft_delete_key), (bool) $this->_temporary_only_deleted);
+			}
+
+			$result = NULL;
+
+			$query = $this->db
+				->select($this->prepend_table('*'))
+				->group_by($this->prepend_table($this->primary_key))
+				->get($this->default_table);
+
+			if ($query && $query->num_rows())
+			{
+				$result = $query->result_array();
+
+				foreach ($result as $key => &$row)
+				{
+					$row = $this->trigger('after_getall', $row, ($key == count($result) - 1));
+				}
 			}
 
 			return $result;
 		}
-
-		return NULL;
+		finally
+		{
+			// CRITICAL: Always restore the original attributes state. This prevents
+			//           singleton state corruption in some specific scenarios.
+			$this->attributes = $_default_attrs;
+		}
 	}
 
 	// --------------------------------------------------------------------
@@ -426,30 +444,49 @@ class MY_Model extends CI_Model {
 	 * Get single entry from the db with specified filters. If no filters
 	 * was set - return empty result.
 	 *
+	 * @param  mixed $attrs
 	 * @return array|null
 	 */
-	public function get()
+	public function get(...$attrs)
 	{
-		$this->trigger('before_get');
+		$_default_attrs = $this->attributes;
 
-		if ($this->soft_delete && $this->_temporary_with_deleted !== TRUE)
+		if ($attrs)
 		{
-			$this->set_where('where', $this->prepend_table($this->soft_delete_key), (bool) $this->_temporary_only_deleted);
+			in_array($this->primary_key, $attrs) OR array_unshift($attrs, $this->primary_key);
+			$this->attributes = array_intersect_key($this->attributes, array_flip($attrs));
 		}
 
-		$query = $this->db
-			->select($this->prepend_table('*'))
-			->group_by($this->prepend_table($this->primary_key))
-			->get($this->default_table, 1);
-
-		if ($query && $query->num_rows())
+		try
 		{
-			$row = $query->row_array();
+			$this->trigger('before_get');
 
-			return $this->trigger('after_get', $row);
+			if ($this->soft_delete && $this->_temporary_with_deleted !== TRUE)
+			{
+				$this->set_where('where', $this->prepend_table($this->soft_delete_key), (bool) $this->_temporary_only_deleted);
+			}
+
+			$result = NULL;
+
+			$query = $this->db
+				->select($this->prepend_table('*'))
+				->group_by($this->prepend_table($this->primary_key))
+				->get($this->default_table, 1);
+
+			if ($query && $query->num_rows())
+			{
+				$row = $query->row_array();
+				$result = $this->trigger('after_get', $row);
+			}
+
+			return $result;
 		}
-
-		return NULL;
+		finally
+		{
+			// CRITICAL: Always restore the original attributes state. This prevents
+			//           singleton state corruption in some specific scenarios.
+			$this->attributes = $_default_attrs;
+		}
 	}
 
 	// --------------------------------------------------------------------
@@ -597,72 +634,7 @@ class MY_Model extends CI_Model {
 	// --------------------------------------------------------------------
 
 	/**
-	 * Get filtered entries from the db to use em for multiselect list. By
-	 * default, resulted array contains options and attributes. Last one
-	 * is used for custom data-* attributes for every related option.
-	 *
-	 * @return array|null
-	 */
-	public function multiselect($key, $value, $attrs = array())
-	{
-		$this->trigger('before_dropdown', array($key, $value));
-
-		if ($this->soft_delete && $this->_temporary_with_deleted !== TRUE)
-		{
-			$this->set_where('where', $this->prepend_table($this->soft_delete_key), FALSE);
-		}
-
-		$query = $this->db
-			->select($this->prepend_table('*'))
-			->group_by($this->prepend_table($this->primary_key))
-			->get($this->default_table);
-
-		if ($query && $query->num_rows())
-		{
-			foreach ($query->result_array() as $row)
-			{
-				$result['options'][$row[$key]] = xss_clean($row[$value]);
-
-				is_array($attrs) OR $attrs = (array) $attrs;
-				foreach ($attrs as $attr)
-				{
-					if (isset($row[$attr]))
-					{
-						$result['attrs'][$row[$key]]["data-{$attr}"] = xss_clean($row[$attr]);
-					}
-				}
-			}
-
-			return $this->trigger('after_dropdown', $result);
-		}
-
-		return NULL;
-	}
-
-	// --------------------------------------------------------------------
-
-	/**
-	 * Get filtered entries from the db to use em for dropdown list. By
-	 * default, resulted array contains options and attributes. Last one
-	 * is used for custom data-* attributes for every related option.
-	 *
-	 * @return array|null
-	 */
-	public function dropdown($key = NULL, $value = NULL, $attrs = array())
-	{
-		$key OR $key = $this->primary_key;
-		$value OR $value = $this->search_key;
-
-		$result = $this->multiselect($key, $value, $attrs);
-		$result['options'] = array('' => '------') + ($result['options'] ?? array());
-
-		return $result;
-	}
-
-	// --------------------------------------------------------------------
-
-	/**
-	 * Don't care about soft deleted rows on the next call
+	 * Don't care about soft deleted rows on the next call.
 	 *
 	 * @return $this
 	 */
@@ -675,7 +647,7 @@ class MY_Model extends CI_Model {
 	// --------------------------------------------------------------------
 
 	/**
-	 * Only get deleted rows on the next call
+	 * Only get deleted rows on the next call.
 	 *
 	 * @return $this
 	 */
@@ -695,7 +667,7 @@ class MY_Model extends CI_Model {
 	// --------------------------------------------------------------------
 
 	/**
-	 * Protect attributes by removing them from $data array
+	 * Protect attributes by removing them from $data array.
 	 *
 	 * @param  array $data
 	 * @return array
@@ -706,7 +678,15 @@ class MY_Model extends CI_Model {
 
 		foreach ($this->attributes as $key => $value)
 		{
-			if (isset($value['protected']) && $value['protected'])
+			if (empty($value['protected']))
+			{
+				continue;
+			}
+
+			// strict parameters are used to unset any protected attributes while
+			// operating in non-strict mode - the primary key is retained - this
+			// behavior is necessary for the update_batch method
+			if (isset($this->callback_parameters['strict']) OR $key !== $this->primary_key)
 			{
 				unset($data[$key]);
 			}
@@ -718,7 +698,7 @@ class MY_Model extends CI_Model {
 	// --------------------------------------------------------------------
 
 	/**
-	 * Prepare attributes by format values from $data array
+	 * Prepare attributes by format values from $data array.
 	 *
 	 * @param  array  $data
 	 * @param  string $event
@@ -744,7 +724,7 @@ class MY_Model extends CI_Model {
 					{
 						if (method_exists($this, $value['method']) && is_callable(array($this, $value['method'])))
 						{
-							$data[$key] = $this->{$value['method']}($data);
+							$data[$key] = $this->{$value['method']}($data, $key);
 						}
 					}
 					break;
@@ -788,7 +768,7 @@ class MY_Model extends CI_Model {
 	// --------------------------------------------------------------------
 
 	/**
-	 * Prepend table's name to the specified field if need
+	 * Prepend table's name to the specified field if need.
 	 *
 	 * @param  string $field
 	 * @param  string $table
@@ -947,14 +927,14 @@ class MY_Model extends CI_Model {
 	// --------------------------------------------------------------------
 
 	/**
-	 * Private methods - typically, some kind of helpers, used inside
-	 * other public methods in the class.
+	 * Private methods - typically, some kind of helpers, used inside other
+	 * public/protected methods in the class.
 	 */
 
 	// --------------------------------------------------------------------
 
 	/**
-	 * Guess the default table name by singularising the model name
+	 * Guess the default database table name by singularising the model name.
 	 *
 	 * @return string
 	 */

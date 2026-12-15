@@ -27,9 +27,6 @@ class Ajax extends Ajax_Controller {
 
 		// load the admin language file
 		$this->lang->load('admin');
-
-		// prepare theme name
-		$this->theme->set_theme($this->config->item('admin_theme'));
 	}
 
 }

@@ -27,8 +27,8 @@ class User extends Admin_Controller {
 		$this->theme->set_title(lang('admin_title_user'));
 
 		// set triggers to process
-		array_push($this->before_validate, '_trigger_before_validate');
 		array_push($this->before_update, '_trigger_before_update');
+		array_push($this->after_update, '_trigger_after_update');
 	}
 
 	// --------------------------------------------------------------------
@@ -42,13 +42,8 @@ class User extends Admin_Controller {
 	 */
 	public function index()
 	{
-		if ($this->acl->get_user('id') <> 1)
-		{
-			return $this->show_error(HTTP_FORBIDDEN);
-		}
-
 		// set page sortings
-		$this->page_sorts = ['status', 'email', 'date_added', 'date_modified'];
+		$this->page_sorts = ['status', 'email', 'date_added', 'date_updated'];
 
 		// set page sort and dir
 		$this->default_sort = 'date_added';
@@ -98,11 +93,6 @@ class User extends Admin_Controller {
 	 */
 	public function edit($id = NULL)
 	{
-		if ($this->acl->get_user('id') <> 1)
-		{
-			return $this->show_error(HTTP_FORBIDDEN);
-		}
-
 		// set page data to process
 		$this->page_view = 'user/form';
 		$this->page_content = [
@@ -123,100 +113,15 @@ class User extends Admin_Controller {
 	 */
 	public function delete()
 	{
-		if ($this->acl->get_user('id') <> 1)
+		if ($this->acl->get_user('id') == $this->input->post('id'))
 		{
-			return $this->show_error(HTTP_FORBIDDEN);
+			$this->session->set_flashdata('error', lang('admin_error_entry_delete_failed'));
+
+			// return to list and display message
+			redirect($this->redirect_url);
 		}
 
 		$this->process_method_delete();
-	}
-
-	// --------------------------------------------------------------------
-
-	/**
-	 * Prefixing method names with an underscore will also prevent them from being called.
-	 * This is a legacy feature that is left for backwards-compatibility.
-	 */
-
-	// --------------------------------------------------------------------
-
-	/**
-	 * _validate_email
-	 *
-	 * @param  string $value
-	 * @return bool
-	 */
-	public function _validate_email($value)
-	{
-		// 'required' case is checked with other rule
-		if (empty($value))
-		{
-			return TRUE;
-		}
-
-		$id = (int) $this->input->post('id');
-
-		$entry_exists = $this->default_model->set_filters(['id <>' => $id, 'email' => $value])->entry_exists();
-		if ($entry_exists)
-		{
-			$this->form_validation->set_message('_validate_email', lang('admin_error_email_exists'));
-			return FALSE;
-		}
-
-		return TRUE;
-	}
-
-	// --------------------------------------------------------------------
-
-	/**
-	 * _trigger_before_validate
-	 *
-	 * @param  array $data
-	 * @return array
-	 */
-	protected function _trigger_before_validate($data)
-	{
-		// validators
-		$this->validation_rules = [
-			['field' => 'email', 'label' => lang('admin_input_email'), 'rules' => 'required|trim|max_length[128]|valid_email|callback__validate_email'],
-			['field' => 'first_name', 'label' => lang('admin_input_first_name'), 'rules' => 'required|trim|min_length[2]|max_length[32]'],
-			['field' => 'last_name', 'label' => lang('admin_input_last_name'), 'rules' => 'trim|min_length[2]|max_length[32]'],
-			['field' => 'password_repeat', 'label' => lang('admin_input_password_repeat'), 'rules' => 'required|trim|matches[password]'],
-			['field' => 'password', 'label' => lang('admin_input_password'), 'rules' => 'required|trim|min_length[5]'],
-			['field' => 'status', 'label' => lang('admin_input_status'), 'rules' => 'required|in_list[0,1]'],
-		];
-
-		if (isset($data['id']) && $data['id'])
-		{
-			// do not require password & password_repeat when edit existing entry,
-			// but if one is set -> validate submited data
-			$this->validation_rules = array_merge($this->validation_rules, [
-				['field' => 'password', 'label' => lang('user_label_password'), 'rules' => 'trim|min_length[5]'],
-				['field' => 'password_repeat', 'label' => lang('user_label_password_repeat'), 'rules' => 'trim|matches[password]'],
-			]);
-		}
-
-		return $data;
-	}
-
-	// --------------------------------------------------------------------
-
-	/**
-	 * _trigger_before_update
-	 *
-	 * @param  array $data
-	 * @return array
-	 */
-	protected function _trigger_before_update($data)
-	{
-		// do not update password when updating user related data, cuz
-		// password is not required for edit
-		if (isset($data['password']) && empty($data['password']))
-		{
-			unset($data['password'], $data['password_repeat']);
-		}
-
-		return $data;
 	}
 
 }

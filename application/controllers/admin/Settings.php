@@ -1,11 +1,11 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
 
 /**
- * Setting class
+ * Settings class
  *
  * @property setting_model $setting_model
  */
-class Setting extends Admin_Controller {
+class Settings extends Admin_Controller {
 
 	/**
 	 * Constructor
@@ -15,7 +15,7 @@ class Setting extends Admin_Controller {
 		parent::__construct();
 
 		// load all necessary language files
-		$this->lang->load('setting');
+		$this->lang->load('settings');
 	}
 
 	// --------------------------------------------------------------------
@@ -25,11 +25,6 @@ class Setting extends Admin_Controller {
 	 */
 	public function index()
 	{
-		if ($this->acl->get_user('id') <> 1)
-		{
-			return $this->show_error(HTTP_FORBIDDEN);
-		}
-
 		// get settings
 		$settings = $this->setting_model->set_orders('sort_order', 'asc')->get_all();
 
@@ -43,7 +38,9 @@ class Setting extends Admin_Controller {
 				if ($setting['validation'])
 				{
 					$this->validation_rules[] = [
-						'field' => $setting['name'], 'label' => lang($setting['label']), 'rules' => $setting['validation']
+						'field' => $setting['name'],
+						'label' => lang($setting['label']),
+						'rules' => $setting['validation'],
 					];
 				}
 			}
@@ -53,11 +50,11 @@ class Setting extends Admin_Controller {
 			{
 				if ($this->setting_model->update(0, $post_data))
 				{
-					$this->session->set_flashdata('success', lang('setting_message_update_success'));
+					$this->session->set_flashdata('success', lang('settings_message_update_success'));
 				}
 				else
 				{
-					$this->session->set_flashdata('error', lang('setting_error_update_failed'));
+					$this->session->set_flashdata('error', lang('settings_error_update_failed'));
 				}
 
 				// redirect to the current url and display message
@@ -67,8 +64,8 @@ class Setting extends Admin_Controller {
 
 		// setup page header data
 		$this->theme
-			->set_title(lang('setting_title'))
-			->set_description(lang('setting_description'));
+			->set_title(lang('settings_title'))
+			->set_description(lang('settings_description'));
 
 		// set content data
 		$content = [

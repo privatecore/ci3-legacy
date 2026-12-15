@@ -34,13 +34,8 @@ class Auth extends Admin_Controller {
 			redirect('admin/index');
 		}
 
-		// validators
-		$this->validation_rules = [
-			['field' => 'email', 'label' => lang('admin_input_email'), 'rules' => 'required|trim|max_length[128]'],
-			['field' => 'password', 'label' => lang('admin_input_password'), 'rules' => 'required|trim|max_length[128]'],
-			['field' => 'login', 'rules' => 'callback__login'],
-		];
-
+		$input_data = $this->trigger('before_validate', $this->input->post());
+		$this->validation_rules = $this->get_validation_rules($input_data);
 		$this->form_validation->set_rules($this->validation_rules);
 
 		if ($this->form_validation->run() === TRUE)
@@ -62,7 +57,7 @@ class Auth extends Admin_Controller {
 
 		// declare login template
 		$this->theme->set_template('login');
-		$this->theme->render('auth/login');
+		$this->theme->render('admin/auth/login');
 	}
 
 	// --------------------------------------------------------------------
@@ -84,7 +79,7 @@ class Auth extends Admin_Controller {
 			'item'              => $this->acl->get_user(),
 		];
 
-		$this->theme->render('auth/profile', $content);
+		$this->theme->render('admin/auth/profile', $content);
 	}
 
 	// --------------------------------------------------------------------
@@ -96,54 +91,6 @@ class Auth extends Admin_Controller {
 	{
 		$this->acl->logout();
 		redirect('admin/auth/login');
-	}
-
-	// --------------------------------------------------------------------
-
-	/**
-	 * Prefixing method names with an underscore will also prevent them from being called.
-	 * This is a legacy feature that is left for backwards-compatibility.
-	 */
-
-	// --------------------------------------------------------------------
-
-	/**
-	 * _login
-	 *
-	 * Check login credentials provided by user. Also check if user has too
-	 * many login attempts.
-	 *
-	 * @return bool
-	 */
-	public function _login()
-	{
-		$post_data = $this->input->post();
-
-		// do nothing if email and/or password is not set
-		if (empty($post_data['email']) OR empty($post_data['password']))
-		{
-			return TRUE;
-		}
-
-		// restrict login attempts count and if user pass though this limit -
-		// show error message and do not let him login
-		if ($this->user_model->login_attempt($this->input->ip_address()) === FALSE)
-		{
-			$this->form_validation->set_message('_login',
-				sprintf(lang('user_error_max_login_attempts'), $this->config->item('login_max_time'))
-			);
-			return FALSE;
-		}
-
-		if ( ! ($user = $this->user_model->login($post_data['email'], $post_data['password'])))
-		{
-			$this->form_validation->set_message('_login', lang('user_error_login_failed'));
-			return FALSE;
-		}
-
-		$this->acl->login($user);
-
-		return TRUE;
 	}
 
 }

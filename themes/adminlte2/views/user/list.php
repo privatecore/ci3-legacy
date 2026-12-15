@@ -19,7 +19,7 @@
 						</th>
 						<th class="col-md-2 col-sm-1 hidden-xs">
 							<i class="fa fa-clock-o" aria-hidden="true"></i>
-							<?= lang('admin_input_date_modified'); ?>
+							<?= lang('admin_input_date_updated'); ?>
 						</th>
 						<th class="col-md-1 col-sm-2 col-xs-2"></th>
 					</tr>
@@ -44,7 +44,7 @@
 								<td><?= $item['first_name']; ?> <?= $item['last_name']; ?></td>
 								<td class="hidden-xs"><?= $item['email']; ?></td>
 								<td class="hidden-xs"><?= $item['date_added']; ?></td>
-								<td class="hidden-xs"><?= $item['date_modified']; ?></td>
+								<td class="hidden-xs"><?= $item['date_updated']; ?></td>
 								<td class="text-center">
 									<div class="btn-group">
 										<?php if (isset($edit_url) && $edit_url) : ?>

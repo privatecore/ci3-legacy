@@ -7,7 +7,7 @@
 	</div>
 
 	<div class="form-group">
-		<?= form_label(lang('admin_input_date_modified'), '', ['class' => 'control-label']); ?>
-		<div class="form-control-plaintext"><?= $item['date_modified']; ?></div>
+		<?= form_label(lang('admin_input_date_updated'), '', ['class' => 'control-label']); ?>
+		<div class="form-control-plaintext"><?= $item['date_updated']; ?></div>
 	</div>
 <?php endif; ?>

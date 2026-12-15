@@ -100,9 +100,9 @@
 							</div>
 
 							<div class="clearfix">
-								<?= form_label(lang('admin_input_date_modified'), '', ['class' => 'col-sm-3 control-label']); ?>
+								<?= form_label(lang('admin_input_date_updated'), '', ['class' => 'col-sm-3 control-label']); ?>
 								<div class="col-sm-9">
-									<div class="form-control-static"><?= $item['date_modified']; ?></div>
+									<div class="form-control-static"><?= $item['date_updated']; ?></div>
 								</div>
 							</div>
 						</div>

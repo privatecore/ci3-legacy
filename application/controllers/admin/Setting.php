@@ -51,7 +51,7 @@ class Setting extends Admin_Controller {
 			$this->form_validation->set_rules($this->validation_rules);
 			if ($this->form_validation->run() === TRUE)
 			{
-				if ($this->setting_model->update(NULL, $post_data))
+				if ($this->setting_model->update(0, $post_data))
 				{
 					$this->session->set_flashdata('success', lang('setting_message_update_success'));
 				}

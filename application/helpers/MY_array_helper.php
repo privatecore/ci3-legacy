@@ -40,6 +40,37 @@ if ( ! function_exists('sprintf_assoc'))
 
 // --------------------------------------------------------------------
 
+if ( ! function_exists('is_multi_array'))
+{
+	/**
+	 * Is Multi-dimensional Array
+	 *
+	 * Finds strictly or not whether a variable is a multi-dimensional array.
+	 * Returns true if value is a multi-dimensional array, false otherwise.
+	 *
+	 * @param  mixed $value
+	 * @param  bool  $strict
+	 * @return bool
+	 */
+	function is_multi_array(mixed $value, bool $strict = TRUE)
+	{
+		if ( ! is_array($value))
+		{
+			return FALSE;
+		}
+
+		$array = array_filter($value, 'is_array');
+		if (count($array) > 0)
+		{
+			return $strict ? count($array) == count($value) : TRUE;
+		}
+
+		return FALSE;
+	}
+}
+
+// --------------------------------------------------------------------
+
 if ( ! function_exists('array_key_first'))
 {
 	/**

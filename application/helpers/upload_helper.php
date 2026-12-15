@@ -18,10 +18,10 @@ if ( ! function_exists('do_upload'))
 
 		$CI->upload->initialize($config);
 
+		$upload_data = [];
 		$files = $CI->input->files($key);
 		if (is_array($files['name']))
 		{
-			$upload_data = [];
 			for ($i = 0; $i < count($files['name']); $i++)
 			{
 				// overwrite the default $_FILES array with a single file's data
@@ -32,25 +32,21 @@ if ( ! function_exists('do_upload'))
 				$_FILES['userfile']['error']    = $files['error'][$i];
 				$_FILES['userfile']['size']     = $files['size'][$i];
 
-				if ($CI->upload->do_upload('userfile') === FALSE)
+				if ($CI->upload->do_upload('userfile') === TRUE)
 				{
-					continue;
+					$upload_data[] = $CI->upload->data();
 				}
-
-				$upload_data[] = $CI->upload->data();
 			}
-
-			return $upload_data ?: $CI->upload->display_errors_plain();
 		}
 		else
 		{
-			if ($CI->upload->do_upload($key) === FALSE)
+			if ($CI->upload->do_upload($key) === TRUE)
 			{
-				return $CI->upload->display_errors_plain();
+				$upload_data = $CI->upload->data();
 			}
-
-			return $CI->upload->data();
 		}
+
+		return $upload_data ?: $CI->upload->display_errors_plain();
 	}
 }
 
@@ -69,43 +65,30 @@ if ( ! function_exists('prepare_upload'))
 	{
 		$CI =& get_instance();
 
+		// transform flat array into multi-dimensional if need
+		$is_multi_array = is_multi_array($upload_data);
+		$upload_data = $is_multi_array ? $upload_data : [$upload_data];
+
 		// load the image_lib library
 		$CI->load->library('image_lib');
 
-		// check for data is multi-dimensional array
-		if (isset($upload_data[0]) && count($upload_data) !== count($upload_data, COUNT_RECURSIVE))
-		{
-			foreach ($upload_data as $idx => $data)
-			{
-				$CI->image_lib->clear();
-				$CI->image_lib->initialize(array_merge($config, [
-					'source_image' => $data['full_path'],
-					'new_image'    => $data['full_path'],
-				]));
-
-				if ($CI->image_lib->resize() !== TRUE)
-				{
-					@unlink($data['full_path']);
-					unset($upload_data[$idx]);
-				}
-			}
-		}
-		else
+		foreach ($upload_data as $idx => $data)
 		{
 			$CI->image_lib->clear();
-			$CI->image_lib->initialize(array_merge($config, [
-				'source_image' => $upload_data['full_path'],
-				'new_image'    => $upload_data['full_path'],
-			]));
+			$CI->image_lib->initialize(array_merge([
+				'source_image' => $data['full_path'],
+				'new_image'    => $data['full_path'],
+			], $config));
 
 			if ($CI->image_lib->resize() !== TRUE)
 			{
-				@unlink($upload_data['full_path']);
-				unset($upload_data);
+				@unlink($data['full_path']);
+				unset($upload_data[$idx]);
 			}
 		}
 
-		return $upload_data;
+		// flattern multi-dimensional array if flat one was provided
+		return $is_multi_array ? $upload_data : array_merge(...array_values($upload_data));
 	}
 }
 
@@ -126,7 +109,7 @@ if ( ! function_exists('cleanup_upload'))
 		{
 			return FALSE;
 		}
-		if (count($upload_data) == count($upload_data, COUNT_RECURSIVE))
+		if (is_multi_array($upload_data))
 		{
 			$upload_data = [$upload_data];
 		}

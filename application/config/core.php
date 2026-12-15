@@ -20,6 +20,7 @@ $config['public_template'] = '<public_template>';
 | The default per page limit to process data results.
 |
 */
+$config['default_limit'] = 50;
 $config['cli_default_limit'] = 100;
 $config['ajax_default_limit'] = 25;
 

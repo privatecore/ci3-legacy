@@ -31,19 +31,23 @@ class File_Controller extends MY_Controller {
 	 */
 	protected function is_allowed_file($id, $acl_key = NULL)
 	{
-		// by default user has access to file if $acl_key is not set
-		$is_allowed = TRUE;
+		$is_allowed = FALSE;
 
-		if ($this->acl->logged_in() === FALSE)
+		$key = $this->input->get($this->config->item('download_key_name'));
+		if ( ! is_null($key))
 		{
-			$key = md5($id . $this->config->item('download_key'));
-			$key_name = $this->config->item('download_key_name');
-
-			$is_allowed = $this->input->get($key_name) === $key;
+			$is_allowed = $key === md5($id.$this->config->item('download_key'));
 		}
-		elseif (empty($acl_key) === FALSE)
+		else
 		{
-			$is_allowed = $this->acl->is_allowed($acl_key);
+			// load all necessary libraries
+			$this->load->library('session');
+			$this->load->library('acl');
+
+			// by default user has access to file if $acl_key is not set
+			$is_allowed = $acl_key
+				? $this->acl->is_allowed($acl_key)
+				: $this->acl->logged_in();
 		}
 
 		return $is_allowed;

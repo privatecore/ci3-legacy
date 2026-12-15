@@ -16,8 +16,11 @@ class Cli_Controller extends MY_Controller {
 
 		if (is_cli() === FALSE)
 		{
-			$this->output_string(lang('core_error_cli_only'));
+			$this->exit_error(lang('core_error_cli_only'));
 		}
+
+		// set constants
+		$this->default_limit = $this->config->item('cli_default_limit');
 	}
 
 	// --------------------------------------------------------------------

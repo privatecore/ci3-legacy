@@ -18,73 +18,6 @@ class Admin_Controller extends MY_Controller {
 	 */
 	protected $user_defaults = ['limit', 'sort', 'dir'];
 
-	/**
-	 * Page view file
-	 *
-	 * @var string
-	 */
-	protected $page_view = '';
-
-	/**
-	 * Page related content
-	 *
-	 * @var array
-	 */
-	protected $page_content = [];
-
-	/**
-	 * Page related sorts
-	 *
-	 * @var array
-	 */
-	protected $page_sorts = ['status', 'name', 'date_added', 'date_modified'];
-
-	/**
-	 * Validation rules for add/edit actions
-	 *
-	 * @var array
-	 */
-	protected $validation_rules = [];
-
-	/**
-	 * Base url for the current controller
-	 *
-	 * @var string
-	 */
-	protected $this_url = '';
-
-	/**
-	 * The url is used in session (if available) to return to the previous
-	 * filter/sorted/paginated list.
-	 *
-	 * @var string
-	 */
-	protected $redirect_url = '';
-
-	/**
-	 * The data is used during upload callback function and contains all
-	 * information about uploaded files.
-	 *
-	 * @var array
-	 */
-	protected $upload_data = [];
-
-	/**
-	 * The folder name is used to generate media absolute and relative
-	 * paths. Should be set for all controllers with upload callbacks,
-	 * otherwise files will be saved to the wrong path.
-	 *
-	 * @var string
-	 */
-	protected $upload_folder = '';
-
-	/**
-	 * Undocumented variable
-	 *
-	 * @var array
-	 */
-	protected $upload_keys = [];
-
 	// --------------------------------------------------------------------
 
 	/**
@@ -94,11 +27,10 @@ class Admin_Controller extends MY_Controller {
 	{
 		parent::__construct();
 
-		// load the admin configuration file
-		$this->config->load('admin');
-
-		// load the admin language file
-		$this->lang->load('admin');
+		// load all necessary libraries
+		$this->load->library('session');
+		$this->load->library('acl');
+		$this->load->library('theme');
 
 		// user must be logged in
 		if ($this->acl->logged_in() === FALSE)
@@ -116,26 +48,17 @@ class Admin_Controller extends MY_Controller {
 			}
 		}
 
-		// load the theme library
-		$this->load->library('theme');
+		// load the admin configuration file
+		$this->config->load('admin');
 
-		$this->initialize();
-	}
+		// load the admin language file
+		$this->lang->load('admin');
 
-	// --------------------------------------------------------------------
-
-	/**
-	 * Initialize the class preferences
-	 */
-	protected function initialize()
-	{
 		// prepare theme name
 		$this->theme->set_theme($this->config->item('admin_theme'));
 
-		// set left + right error delimiters
-		$this->form_validation->set_error_delimiters(
-			$this->config->item('error_delimeter_left'), $this->config->item('error_delimeter_right')
-		);
+		// load core callback triggers
+		$this->load_callback_triggers('@admin_controller');
 
 		// enable the profiler?
 		$this->output->enable_profiler($this->config->item('profiler'));
@@ -166,32 +89,36 @@ class Admin_Controller extends MY_Controller {
 		$this->url_filters = $this->get_url_filters();
 
 		// save the current url to session for returning
-		$this->session->set_userdata('referrer', $this->this_url.'?'.http_build_query_rfc3986(array_merge($this->request_defaults, $this->url_filters)));
+		$this->session->set_userdata('referrer', $this->this_url.'?'.http_build_query_rfc3986(
+			array_merge($this->request_defaults, $this->url_filters)
+		));
 
 		// set filters on form submition
 		$this->form_filters();
 
 		// get the data
-		$data['total'] = $this->default_model->set_filters($this->request_filters)->total_entries();
-		$data['results'] = $data['total'] > 0
-			? $this->default_model
+		$request_filters = array_merge($this->request_filters, $this->custom_filters);
+		$data['total'] = $this->default_model->set_filters($request_filters)->total_entries();
+		if ($data['total'] > 0)
+		{
+			$data['results'] = $this->default_model
 				->set_orders($this->request_defaults['sort'], $this->request_defaults['dir'])
 				->set_limits($this->request_defaults['limit'], $this->request_defaults['offset'])
-				->set_filters($this->request_filters)
-				->get_all()
-			: NULL;
+				->set_filters($request_filters)
+				->get_all();
+		}
 
 		// remove offset key to build proper pagination and filters urls, in other
 		// case it will fail with additional offset parameter and invalid filters
 		$diff_offset = array_diff_key($this->request_defaults, array_flip(['offset']));
 
 		// build pagination
-		$this->pagination->initialize(array_merge((array) $this->config->item('pagination'), [
+		$this->pagination->initialize([
 			'base_url'   => $this->this_url.'?'.http_build_query_rfc3986(array_merge($diff_offset, $this->url_filters)),
 			'total_rows' => $data['total'],
 			'per_page'   => $this->request_defaults['limit'],
 			'page_sorts' => $this->page_sorts,
-		]));
+		]);
 
 		// setup page header data
 		if ( ! $this->theme->get_variable('description'))
@@ -202,10 +129,12 @@ class Admin_Controller extends MY_Controller {
 		// prepare page content data before output
 		$this->page_content = $this->trigger('before_output', array_merge($this->page_content, [
 			'this_url'    => $this->this_url,
-			'results'     => $data['results'],
-			'total'       => $data['total'],
 			'filters_url' => $this->this_url.'?'.http_build_query_rfc3986($diff_offset),
-			'filters'     => $this->url_filters,
+			'results'     => $data['results'] ?? NULL,
+			'total'       => $data['total'] ?? 0,
+			'total_from'  => $this->request_defaults['offset'] + 1,
+			'total_to'    => $this->request_defaults['offset'] + $this->request_defaults['limit'],
+			'filters'     => $this->request_filters,
 			'pagination'  => $this->pagination->create_links(),
 			'limit'       => $this->pagination->create_limits(),
 			'order'       => $this->pagination->create_orders(),
@@ -226,15 +155,16 @@ class Admin_Controller extends MY_Controller {
 	{
 		if ($this->input->method() == 'post')
 		{
-			$this->trigger('before_validate', $this->input->post());
+			$input_data = $this->trigger('before_validate', $this->input->post());
+			$this->validation_rules = $this->get_validation_rules($input_data);
 			$this->form_validation->set_rules($this->validation_rules);
 
 			if ($this->form_validation->run() === TRUE)
 			{
-				$post_data = $this->trigger('before_create', $this->input->post());
-				if ($post_data['id'] = $this->default_model->create($post_data))
+				$input_data = $this->trigger('before_create', $input_data);
+				if ($input_data['id'] = $this->default_model->create($input_data))
 				{
-					$this->trigger('after_create', $post_data);
+					$this->trigger('after_create', $input_data);
 					$this->session->set_flashdata('success', lang('admin_message_entry_add_success'));
 				}
 				else
@@ -288,15 +218,17 @@ class Admin_Controller extends MY_Controller {
 
 		if ($this->input->method() == 'post')
 		{
-			$this->trigger('before_validate', $this->input->post());
+			$input_data = array_merge($this->input->post(), ['_current' => $item]);
+			$input_data = $this->trigger('before_validate', $input_data);
+			$this->validation_rules = $this->get_validation_rules($input_data);
 			$this->form_validation->set_rules($this->validation_rules);
 
 			if ($this->form_validation->run() === TRUE)
 			{
-				$post_data = $this->trigger('before_update', array_merge($this->input->post(), ['_current' => $item]));
-				if ($this->default_model->update($post_data['id'], $post_data))
+				$input_data = $this->trigger('before_update', $input_data);
+				if ($this->default_model->update($input_data['id'], $input_data))
 				{
-					$this->trigger('after_update', $post_data);
+					$this->trigger('after_update', $input_data);
 					$this->session->set_flashdata('success', lang('admin_message_entry_edit_success'));
 				}
 				else
@@ -382,6 +314,8 @@ class Admin_Controller extends MY_Controller {
 				redirect($this->redirect_url);
 			}
 
+			unset($item['id']);
+
 			$item = $this->trigger('before_create', $item);
 			if ($item['id'] = $this->default_model->create($item))
 			{
@@ -451,7 +385,7 @@ class Admin_Controller extends MY_Controller {
 	 * get_redirect
 	 *
 	 * @param  string $url
-	 * @return void
+	 * @return string
 	 */
 	protected function get_redirect($url)
 	{
@@ -463,12 +397,11 @@ class Admin_Controller extends MY_Controller {
 	// --------------------------------------------------------------------
 
 	/**
-	 * set_filters
+	 * form_filters
 	 *
-	 * @param  string $separator
 	 * @return void
 	 */
-	protected function form_filters($separator = ',')
+	protected function form_filters()
 	{
 		// are filters being submitted?
 		if ($this->input->method() == 'post')
@@ -478,70 +411,28 @@ class Admin_Controller extends MY_Controller {
 				// reset button clicked
 				redirect($this->this_url);
 			}
-			else
+
+			if ($this->default_filters)
 			{
-				if ($this->default_filters)
-				{
-					// apply the filters
-					$filters = [];
-					foreach ($this->default_filters as $key)
-					{
-						// by default, do not allow to pass 0 (zero) or empty strings
-						// as post data values to filter entries
-						$value = $this->input->post($key);
-						if ( ! is_null($value) && $value !== '')
-						{
-							if (strpos($key, 'phone') !== FALSE)
-							{
-								// reference to RFC 2396, which states that + is reserved
-								$value = phone_clean($value);
-							}
+				$filtered_post = array_filter($this->input->post(), function($key) {
+					return in_array($key, $this->default_filters);
+				}, ARRAY_FILTER_USE_KEY);
 
-							$filters[$key] = is_array($value) ? implode($separator, $value) : $value;
-						}
-					}
+				// flatten nested arrays with bracket notation
+				$filters = $this->flatten_filters($filtered_post);
 
-					// redirect using new url filters
-					redirect($this->this_url.'?'.http_build_query_rfc3986(array_merge($this->request_defaults, $filters)));
-				}
+				// by default, do not allow to pass null values, empty strings or
+				// arrays as post data values to filter entries
+				$filters = array_filter($filters, function($value) {
+					return !is_null($value) && $value !== '' && $value !== [];
+				});
+
+				// redirect using new url filters
+				redirect($this->this_url.'?'.http_build_query_rfc3986(
+					array_merge($this->request_defaults, $filters)
+				));
 			}
 		}
-	}
-
-	// --------------------------------------------------------------------
-
-	/**
-	 * Show Error Page
-	 *
-	 * @param  int  $status_code
-	 * @param  bool $log_error
-	 * @return void
-	 */
-	protected function show_error($status_code, $log_error = FALSE)
-	{
-		// load the errors language file
-		$this->lang->load('errors');
-
-		// by default we log this, but allow a dev to skip it
-		if ($log_error)
-		{
-			log_message('error', lang("errors_title_{$status_code}").': '.$this->input->server('REQUEST_URI'));
-		}
-
-		// setting response header
-		set_status_header($status_code);
-
-		$this->theme->set_title(lang("errors_title_{$status_code}"));
-
-		// set content data
-		$content = [
-			'heading'     => lang("errors_title_{$status_code}"),
-			'message'     => lang("errors_message_{$status_code}"),
-			'status_code' => $status_code,
-			'show_error'  => TRUE,
-		];
-
-		$this->theme->render("errors/error_{$status_code}", $content);
 	}
 
 	// --------------------------------------------------------------------
@@ -554,14 +445,14 @@ class Admin_Controller extends MY_Controller {
 	// --------------------------------------------------------------------
 
 	/**
-	 * _callable_do_upload
+	 * _callback_do_upload
 	 *
 	 * @param  string $null
 	 * @param  string $key
 	 * @param  string $postfix
 	 * @return bool
 	 */
-	public function _callable_do_upload($null, $key, $postfix = '_upload')
+	public function _callback_do_upload($null, $key, $postfix = '_upload')
 	{
 		$files = $this->input->files($key);
 
@@ -591,177 +482,13 @@ class Admin_Controller extends MY_Controller {
 
 		// update upload input file name -> remove '_upload' postfix if set
 		// only usable for multiple items upload
-		if (substr($key,-strlen($postfix)) === $postfix)
+		if (substr($key, -strlen($postfix)) === $postfix)
 		{
-			$key = rtrim($key, $postfix);
+			$key = substr($key, 0, -strlen($postfix));
 		}
-
 		$this->upload_data[$key] = prepare_upload($upload_data);
 
 		return TRUE;
-	}
-
-	// --------------------------------------------------------------------
-
-	/**
-	 * _trigger_prepare_images
-	 *
-	 * @param  array $data
-	 * @return array
-	 */
-	protected function _trigger_prepare_images($data)
-	{
-		if ($this->upload_data && is_array($this->upload_data))
-		{
-			$assets_relpath = get_relpath(
-				$this->config->item('base_path'),
-				$this->config->item('assets_images').$this->upload_folder.DIRECTORY_SEPARATOR
-			);
-
-			// prepare post input with keys from upload data - store only relative
-			// path to the uploaded file name
-			foreach ($this->upload_data as $key => $value)
-			{
-				if (empty($value) OR ! is_array($value))
-				{
-					unset($this->upload_data[$key]);
-					continue;
-				}
-
-				if ( ! isset($value['file_name']))
-				{
-					foreach ($value as $item)
-					{
-						if ( ! isset($item['file_name']) OR empty($item['file_name']))
-						{
-							continue;
-						}
-
-						$data[$key][] = $assets_relpath.$item['file_name'];
-					}
-				}
-				elseif ($value['file_name'])
-				{
-					$data[$key] = $assets_relpath.$value['file_name'];
-				}
-				else
-				{
-					unset($this->upload_data[$key]);
-					continue;
-				}
-			}
-		}
-
-		return $data;
-	}
-
-	// --------------------------------------------------------------------
-
-	/**
-	 * _trigger_process_images
-	 *
-	 * @param  array $data
-	 * @return array
-	 */
-	protected function _trigger_process_images($data)
-	{
-		$assets_path = $this->config->item('assets_images').$this->upload_folder.DIRECTORY_SEPARATOR;
-
-		// delete images which was deleted during form submition - loop through
-		// upload key and unlink everything, which was changed
-		if (isset($this->upload_keys) && is_array($this->upload_keys))
-		{
-			foreach ($this->upload_keys as $key)
-			{
-				// both current item key and post input key should be set
-				if ( ! isset($data['_current'][$key]) OR ! isset($data[$key]))
-				{
-					continue;
-				}
-
-				if (is_array($data['_current'][$key]))
-				{
-					$to_delete = array_diff($data['_current'][$key], (array) $data[$key]);
-					if ($to_delete)
-					{
-						foreach ($to_delete as $image)
-						{
-							@unlink($assets_path.basename($image));
-						}
-					}
-				}
-				elseif ($data['_current'][$key] !== $data[$key])
-				{
-					@unlink($assets_path.basename($data['_current'][$key]));
-				}
-			}
-		}
-
-		// replace newly uploaded images with new ones - upload data can be flat
-		// array (single input) or multi-dimensional array, where each key contains
-		// array of upload data
-		if ($this->upload_data && is_array($this->upload_data))
-		{
-			foreach ($this->upload_data as $key => $value)
-			{
-				if ( ! isset($value['file_name']))
-				{
-					foreach ($value as $item)
-					{
-						@rename($item['full_path'], $assets_path.$item['file_name']);
-					}
-				}
-				else
-				{
-					if (isset($data['_current'][$key]) && $data['_current'][$key])
-					{
-						@unlink($assets_path.basename($data['_current'][$key]));
-					}
-
-					@rename($value['full_path'], $assets_path.$value['file_name']);
-				}
-			}
-		}
-
-		return $data;
-	}
-
-	// --------------------------------------------------------------------
-
-	/**
-	 * _trigger_cleanup_images
-	 *
-	 * @param  array $data
-	 * @return array
-	 */
-	protected function _trigger_cleanup_images($data)
-	{
-		$assets_path = $this->config->item('assets_images').$this->upload_folder.DIRECTORY_SEPARATOR;
-
-		if (isset($this->upload_keys) && is_array($this->upload_keys))
-		{
-			foreach ($this->upload_keys as $key)
-			{
-				if ( ! isset($data[$key]) OR empty($data[$key]))
-				{
-					continue;
-				}
-
-				if (is_array($data[$key]))
-				{
-					foreach ($data[$key] as $image)
-					{
-						@unlink($assets_path.basename($image));
-					}
-				}
-				else
-				{
-					@unlink($assets_path.basename($data[$key]));
-				}
-			}
-		}
-
-		return $data;
 	}
 
 }

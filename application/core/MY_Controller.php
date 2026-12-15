@@ -22,7 +22,89 @@ class MY_Controller extends CI_Controller {
 	 */
 	public $default_model;
 
+	/**
+	 * Hooks mechanism to extend the base system w/o hacking
+	 *
+	 * @var object
+	 */
+	public $hooks;
+
+	/**
+	 * Request defaults: sort, dir, limit and offset
+	 *
+	 * @var array
+	 */
+	public $request_defaults = ['limit', 'offset', 'sort', 'dir'];
+
+	/**
+	 * Request filters separator for array values
+	 *
+	 * @var string
+	 */
+	public $request_separator = ',';
+
+	/**
+	 * Request related filters
+	 *
+	 * @var array
+	 */
+	public $request_filters = [];
+	public $custom_filters = [];
+
+	/**
+	 * URL related filters
+	 *
+	 * @var array
+	 */
+	public $url_filters = [];
+
+	/**
+	 * The data is used during upload callback function and contains all
+	 * information about uploaded files.
+	 *
+	 * @var array
+	 */
+	public $upload_data = [];
+
+	/**
+	 * The folder name is used to generate media absolute and relative
+	 * paths. Should be set for all controllers with upload callbacks,
+	 * otherwise files will be saved to the wrong path.
+	 *
+	 * @var string
+	 */
+	public $upload_folder = '';
+
 	// --------------------------------------------------------------------
+
+	/**
+	 * Base url for the current controller
+	 *
+	 * @var string
+	 */
+	protected $this_url = '';
+
+	/**
+	 * The url is used in session (if available) to return to the previous
+	 * filter/sorted/paginated list.
+	 *
+	 * @var string
+	 */
+	protected $redirect_url = '';
+
+	/**
+	 *  Primary sort parameter
+	 *
+	 * @var string
+	 */
+	protected $primary_sort = 'id';
+
+	/**
+	 *  Primary dir parameter
+	 *
+	 * @var string
+	 */
+	protected $primary_dir = 'asc';
 
 	/**
 	 * Default sort parameter
@@ -53,36 +135,65 @@ class MY_Controller extends CI_Controller {
 	protected $default_offset;
 
 	/**
-	 * Default filters parameter
+	 * Default and extra filters parameters
 	 *
 	 * @var array
 	 */
-	protected $default_filters = ['q', 'status', 'before', 'after'];
+	protected $default_filters = ['q', 'status', 'deleted', 'before', 'after'];
+	protected $extra_filters = [];
 
 	/**
-	 * Request defaults: sort, dir, limit and offset
+	 * Validation input data array
 	 *
 	 * @var array
 	 */
-	protected $request_defaults = ['limit', 'offset', 'sort', 'dir'];
+	protected $validation_input = [];
 
 	/**
-	 * Request related filters
+	 * Validation set for add/edit/delete actions
+	 *
+	 * @var string
+	 */
+	protected $validation_set = '';
+
+	/**
+	 * Validation rules for add/edit/delete actions
 	 *
 	 * @var array
 	 */
-	protected $request_filters = [];
+	protected $validation_rules = [];
 
 	/**
-	 * URL related filters
+	 * Page related order sortings
 	 *
 	 * @var array
 	 */
-	protected $url_filters = [];
+	protected $page_sorts = ['id', 'status', 'name', 'date_added', 'date_updated'];
 
 	/**
-	 * The various callbacks available to the model. Each are simple lists of
-	 * method names (methods will be run on $this).
+	 * Page related order directions
+	 *
+	 * @var array
+	 */
+	protected $page_dirs = ['asc', 'desc'];
+
+	/**
+	 * Page view file
+	 *
+	 * @var string
+	 */
+	protected $page_view = '';
+
+	/**
+	 * Page related content
+	 *
+	 * @var array
+	 */
+	protected $page_content = [];
+
+	/**
+	 * The various callbacks available to the controller. Each are simple lists
+	 * of method names (methods will be run on $this).
 	 *
 	 * @var array
 	 */
@@ -106,31 +217,39 @@ class MY_Controller extends CI_Controller {
 	{
 		parent::__construct();
 
+		// get hooks
+		$this->hooks =& load_class('Hooks', 'core');
+
 		// get settings
 		$this->settings = new stdClass();
-		$settings = $this->setting_model->set_orders('id')->get_all();
-		foreach ((array) $settings as $setting)
+		$settings = $this->setting_model->set_orders('sort_order')->get_all();
+		foreach ($settings as $setting)
 		{
 			$this->settings->{$setting['name']} = (@unserialize($setting['value']) !== FALSE)
 				? unserialize($setting['value'])
 				: $setting['value'];
 		}
 
-		if (isset($this->settings->timezones))
+		// set default timezone
+		$timezone = $this->config->item('time_reference');
+		if (function_exists('date_default_timezone_set') && $timezone !== 'local')
 		{
-			// set the time zone
-			$timezones = $this->config->item('timezones');
-			if (function_exists('date_default_timezone_set'))
-			{
-				date_default_timezone_set($timezones[$this->settings->timezones]);
-			}
+			date_default_timezone_set($timezone);
 		}
 
+		// set left + right error delimiters
+		$this->form_validation->set_error_delimiters(
+			$this->config->item('error_delimeter_left'), $this->config->item('error_delimeter_right')
+		);
+
 		// set constants
-		$this->default_limit = $this->settings->per_page_limit ?? 0;
+		$this->default_limit = $this->config->item('default_limit');
 		$this->default_offset = 0;
 		$this->default_sort = 'date_added';
 		$this->default_dir = 'desc';
+
+		// load triggers
+		$this->load_callback_triggers();
 
 		// force disable profiler
 		$this->output->enable_profiler(FALSE);
@@ -143,42 +262,31 @@ class MY_Controller extends CI_Controller {
 	 *
 	 * Return db filters used to filter entries
 	 *
-	 * @param  string $separator
 	 * @return array
 	 */
-	protected function get_db_filters($separator = ',')
+	protected function get_db_filters()
 	{
 		$filters = [];
-
-		if ($this->default_filters)
+		if (empty($this->default_filters))
 		{
-			// get default filters
-			foreach ($this->default_filters as $key)
+			return $filters;
+		}
+
+		$this->default_filters = (array) $this->default_filters;
+		if ($this->extra_filters && is_array($this->extra_filters))
+		{
+			$this->default_filters = array_merge($this->default_filters, $this->extra_filters);
+		}
+
+		foreach ($this->default_filters as $key)
+		{
+			if (($value = $this->input->get($key)) === NULL)
 			{
-				if (($value = $this->input->get($key)) === NULL)
-				{
-					continue;
-				}
-
-				$value = urldecode($value);
-
-				// before and after filters key should be passed as unix
-				// timestamp if not, try to get proper mysql data
-				if ($key === 'before' OR $key === 'after')
-				{
-					$value = (is_numeric($value) && intval($value) == $value)
-						? unix_to_mysql($value)
-						: human_to_mysql($value);
-				}
-				elseif (strpos($key, 'phone') !== FALSE)
-				{
-					$value = phone_clean($value);
-				}
-
-				$filters[$key] = (strpos($value, $separator) !== FALSE)
-					? array_unique(explode($separator, $value))
-					: $value;
+				continue;
 			}
+
+			$value = $this->_prepare_filter_value($key, $value);
+			$filters[$key] = $value;
 		}
 
 		return $filters;
@@ -191,21 +299,26 @@ class MY_Controller extends CI_Controller {
 	 *
 	 * Return url filters to build correct url with parameters
 	 *
-	 * @param  string $separator
 	 * @return array
 	 */
-	protected function get_url_filters($separator = ',')
+	protected function get_url_filters()
 	{
 		$filters = [];
-
-		if ($this->request_filters)
+		if (empty($this->request_filters))
 		{
-			// get request filters
-			foreach ($this->request_filters as $key => $value)
-			{
-				$filters[$key] = is_array($value) ? implode($separator, $value) : $value;
-			}
+			return $filters;
 		}
+
+		$this->request_filters = (array) $this->request_filters;
+
+		// flatten nested arrays with bracket notation
+		$filters = $this->flatten_filters($this->request_filters);
+
+		// by default, do not allow to pass null values, empty strings or
+		// arrays as post data values to filter entries
+		$filters = array_filter($filters, function($value) {
+			return !is_null($value) && $value !== '' && $value !== [];
+		});
 
 		return $filters;
 	}
@@ -213,19 +326,41 @@ class MY_Controller extends CI_Controller {
 	// --------------------------------------------------------------------
 
 	/**
-	 * get_user_data
+	 * flatten_filters
 	 *
+	 * Recursively flatten nested arrays with bracket notation
+	 *
+	 * @param  array  $array
+	 * @param  string $prefix
 	 * @return array
 	 */
-	protected function get_user_data()
+	protected function flatten_filters($array, $prefix = '')
 	{
-		return [
-			'ip'         => $this->input->ip_address(),
-			'referer'    => $this->agent->referrer(),
-			'user_agent' => $this->agent->agent_string(),
-		];
-	}
+		$result = [];
 
+		foreach ($array as $key => $value)
+		{
+			// build the full key with bracket notation
+			$full_key = ($prefix === '') ? $key : $prefix.'['.$key.']';
+
+			if (is_array($value))
+			{
+				if (array_is_list($value))
+				{
+					$result[$full_key] = implode($this->request_separator, $value);
+					continue;
+				}
+
+				$result = array_merge($result, $this->flatten_filters($value, $full_key));
+			}
+			else
+			{
+				$result[$full_key] = $value;
+			}
+		}
+
+		return $result;
+	}
 
 	// --------------------------------------------------------------------
 
@@ -237,11 +372,61 @@ class MY_Controller extends CI_Controller {
 	protected function get_defaults()
 	{
 		return [
-			'sort'   => $this->input->get('sort') ? $this->input->get('sort', TRUE) : $this->default_sort,
-			'dir'    => $this->input->get('dir') ? $this->input->get('dir', TRUE) : $this->default_dir,
-			'limit'  => $this->input->get('limit') ? $this->input->get('limit', TRUE) : $this->default_limit,
-			'offset' => $this->input->get('offset') ? $this->input->get('offset', TRUE) : $this->default_offset,
+			'sort'   => strval($this->input->get('sort', TRUE) ?? $this->default_sort),
+			'dir'    => strval($this->input->get('dir', TRUE) ?? $this->default_dir),
+			'limit'  => intval($this->input->get('limit', TRUE) ?? $this->default_limit),
+			'offset' => intval($this->input->get('offset', TRUE) ?? $this->default_offset),
 		];
+	}
+
+	// --------------------------------------------------------------------
+
+	/**
+	 * get_validation_rules
+	 *
+	 * Get predefined validation rules based on the current directory+class in
+	 * the filename, or use a specified one. By default, the $_POST data array
+	 * is used.
+	 *
+	 * @param  array $input_data
+	 * @return array
+	 */
+	protected function get_validation_rules($input_data = [])
+	{
+		$this->validation_set OR $this->validation_set = $this->_gen_filename_by_class();
+		if (file_exists(APPPATH.'validation_rules/'.$this->validation_set.'.php'))
+		{
+			// populate input data with $_POST array to access within include
+			if (empty($input_data))
+			{
+				$input_data = $this->input->post();
+			}
+
+			include(APPPATH.'validation_rules/'.$this->validation_set.'.php');
+		}
+
+		return $validation_rules ?? [];
+	}
+
+	// --------------------------------------------------------------------
+
+	/**
+	 * load_callback_triggers
+	 *
+	 * Load the controller's callback triggers based on the current directory+class
+	 * in the file name, or use a specified one. By default, pass the filename
+	 * or generate a new one.
+	 *
+	 * @param  string $filename
+	 * @return void
+	 */
+	protected function load_callback_triggers($filename = '')
+	{
+		$filename OR $filename = $this->_gen_filename_by_class();
+		if (file_exists(APPPATH.'triggers/'.$filename.'.php'))
+		{
+			include(APPPATH.'triggers/'.$filename.'.php');
+		}
 	}
 
 	// --------------------------------------------------------------------
@@ -259,22 +444,130 @@ class MY_Controller extends CI_Controller {
 	 */
 	protected function trigger($event, $data = [], $last = TRUE)
 	{
-		if (isset($this->$event) && is_array($this->$event))
+		if ( ! isset($this->$event) OR ! is_array($this->$event))
 		{
-			foreach ($this->$event as $method)
-			{
-				if (strpos($method, '(') !== FALSE)
-				{
-					preg_match('/([a-zA-Z0-9\_\-]+)(\(([a-zA-Z0-9\_\-\., ]+)\))?/', $method, $matches);
-					$method = $matches[1];
-					$this->callback_parameters = explode(',', $matches[3]);
-				}
+			return $data;
+		}
 
-				$data = call_user_func_array([$this, $method], [$data, $last]);
+		foreach ($this->$event as $method)
+		{
+			if (strpos($method, '(') !== FALSE)
+			{
+				preg_match('/([a-zA-Z0-9\_\-]+)(\(([a-zA-Z0-9\_\-\., ]+)\))?/', $method, $matches);
+				$method = $matches[1];
+				$this->callback_parameters = explode(',', $matches[3]);
 			}
+
+			if (method_exists($this, $method) && is_callable(array($this, $method)))
+			{
+				$callback = [$this, $method];
+			}
+			elseif (function_exists($method))
+			{
+				$callback = $method;
+			}
+			else
+			{
+				continue;
+			}
+
+			$data = call_user_func_array($callback, [$data, $last]);
+			unset($callback);
 		}
 
 		return $data;
+	}
+
+	// --------------------------------------------------------------------
+
+	/**
+	 * Show Error Page
+	 *
+	 * @param  int  $status_code
+	 * @return void
+	 */
+	protected function show_error($status_code)
+	{
+		// load the errors language file
+		$this->lang->load('errors');
+
+		// setting response header
+		set_status_header($status_code);
+
+		$this->theme->set_title(lang("errors_title_{$status_code}"));
+
+		// prepare page content data before output
+		$content = $this->trigger('before_output', [
+			'heading'     => lang("errors_title_{$status_code}"),
+			'message'     => lang("errors_msg_{$status_code}"),
+			'status_code' => $status_code,
+			'show_error'  => TRUE,
+		]);
+
+		$this->theme->render("errors/error_{$status_code}", $content);
+	}
+
+	// --------------------------------------------------------------------
+
+	/**
+	 * Prefixing method names with an underscore will also prevent them from being called.
+	 * This is a legacy feature that is left for backwards-compatibility.
+	 */
+
+	// --------------------------------------------------------------------
+
+	/**
+	 * _prepare_filter_value
+	 *
+	 * Prepare $_GET value which should be passed to request filters
+	 *
+	 * @param string       $key
+	 * @param array|string $value
+	 */
+	protected function _prepare_filter_value($key, $value)
+	{
+		if (is_array($value))
+		{
+			foreach($value as $k => $v)
+			{
+				$value[$k] = $this->_prepare_filter_value($k, $v);
+			}
+		}
+		else
+		{
+			$value = trim(urldecode($value));
+
+			$value = (strpos($value, $this->request_separator) !== FALSE)
+				? array_unique(explode($this->request_separator, $value))
+				: $value;
+		}
+
+		return $value;
+	}
+
+	// --------------------------------------------------------------------
+
+	/**
+	 * Private methods - typically, some kind of helpers, used inside other
+	 * public/protected methods in the class.
+	 */
+
+	// --------------------------------------------------------------------
+
+	/**
+	 * _gen_filename_by_class
+	 *
+	 * Generate filename based on the current controller/class path
+	 *
+	 * @return string
+	 */
+	private function _gen_filename_by_class()
+	{
+		$current_directory = $this->router->directory ? rtrim(strtolower($this->router->directory), '/\\') : '';
+		$current_directory = preg_replace('/[\W\s\/]+/', '_', $current_directory);
+		$current_class = strtolower($this->router->class);
+
+		return implode('_', [$current_directory, $current_class]);
 	}
 
 }

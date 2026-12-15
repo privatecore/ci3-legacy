@@ -12,13 +12,6 @@
 class Curl {
 
 	/**
-	 * CI Singleton
-	 *
-	 * @var	object
-	 */
-	protected $_CI;
-
-	/**
 	 * Error code returned as an int
 	 *
 	 * @var int
@@ -47,6 +40,13 @@ class Curl {
 	public $response;
 
 	// --------------------------------------------------------------------
+
+	/**
+	 * CI Singleton
+	 *
+	 * @var object
+	 */
+	protected $_CI;
 
 	/**
 	 * Populates extra HTTP headers
@@ -109,6 +109,7 @@ class Curl {
 	/**
 	 * get
 	 *
+	 * @param  string       $url
 	 * @param  array|string $params
 	 * @return $this
 	 */
@@ -128,6 +129,7 @@ class Curl {
 	/**
 	 * post
 	 *
+	 * @param  string       $url
 	 * @param  array|string $params
 	 * @return $this
 	 */
@@ -152,6 +154,7 @@ class Curl {
 	/**
 	 * put
 	 *
+	 * @param  string       $url
 	 * @param  array|string $params
 	 * @return $this
 	 */
@@ -178,6 +181,7 @@ class Curl {
 	/**
 	 * patch
 	 *
+	 * @param  string       $url
 	 * @param  array|string $params
 	 * @return $this
 	 */
@@ -204,6 +208,7 @@ class Curl {
 	/**
 	 * delete
 	 *
+	 * @param  string       $url
 	 * @param  array|string $params
 	 * @return $this
 	 */
@@ -397,18 +402,9 @@ class Curl {
 	{
 		$ch = curl_init($url);
 
-		if ( ! isset($this->_options[CURLOPT_TIMEOUT]))
-		{
-			$this->_options[CURLOPT_TIMEOUT] = 30;
-		}
-		if ( ! isset($this->_options[CURLOPT_RETURNTRANSFER]))
-		{
-			$this->_options[CURLOPT_RETURNTRANSFER] = TRUE;
-		}
-		if ( ! isset($this->_options[CURLOPT_FAILONERROR]))
-		{
-			$this->_options[CURLOPT_FAILONERROR] = FALSE;
-		}
+		$this->_options[CURLOPT_TIMEOUT] ??= 30;
+		$this->_options[CURLOPT_RETURNTRANSFER] ??= TRUE;
+		$this->_options[CURLOPT_FAILONERROR] ??= FALSE;
 
 		if ($this->_headers)
 		{

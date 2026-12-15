@@ -13,7 +13,7 @@ class Format {
 	/**
 	 * CI Singleton
 	 *
-	 * @var	object
+	 * @var object
 	 */
 	protected $_CI;
 
@@ -216,10 +216,7 @@ class Format {
 		$this->_CI->load->helper('array');
 
 		is_array($data) OR $data = (array) $data;
-		if (count(array_filter($data, 'is_array')) == 0)
-		{
-			$data = array($data);
-		}
+		is_multi_array($data) OR $data = array($data);
 
 		$headings = array_keys($data[0]);
 
@@ -272,10 +269,7 @@ class Format {
 		$this->_CI->load->helper('array');
 
 		is_array($data) OR $data = (array) $data;
-		if (count(array_filter($data, 'is_array')) == 0)
-		{
-			$data = array($data);
-		}
+		is_multi_array($data) OR $data = array($data);
 
 		$headings = array_keys($data[0]);
 
@@ -331,25 +325,7 @@ class Format {
 			$data = $this->_data;
 		}
 
-		// get the callback parameter (if set)
-		$callback = $this->_CI->input->get('callback');
-
-		if (empty($callback))
-		{
-			return json_encode($data);
-		}
-		// we only honour a jsonp callback which are valid javascript identifiers
-		elseif (preg_match('/^[a-z_\$][a-z0-9\$_]*(\.[a-z_\$][a-z0-9\$_]*)*$/i', $callback))
-		{
-			// return the data as encoded json with a callback
-			return $callback.'('.json_encode($data).');';
-		}
-
-		// an invalid jsonp callback function provided, though I don't believe
-		// this should be hardcoded here
-		$data['warning'] = 'INVALID JSONP CALLBACK: '.$callback;
-
-		return json_encode($data);
+		return json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
 	}
 
 	// --------------------------------------------------------------------

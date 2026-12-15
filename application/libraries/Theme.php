@@ -73,7 +73,7 @@ class Theme {
 	 * Set Current Theme
 	 *
 	 * @param  string $theme
-	 * @return CI_Theme
+	 * @return $this
 	 */
 	public function set_theme($theme = 'default')
 	{
@@ -96,7 +96,7 @@ class Theme {
 	 * so, use this function.
 	 *
 	 * @param  string $template
-	 * @return CI_Theme
+	 * @return $this
 	 */
 	public function set_template($template = 'default')
 	{
@@ -119,12 +119,6 @@ class Theme {
 	 */
 	public function get_path($uri = '')
 	{
-		if ($uri)
-		{
-			$extenstion = pathinfo($uri, PATHINFO_EXTENSION);
-			$uri = ($extenstion === '') ? $uri.'.php' : $uri;
-		}
-
 		return realpath(FCPATH."themes/{$this->theme}/".ltrim($uri, '/'));
 	}
 
@@ -149,7 +143,7 @@ class Theme {
 	 * Set Theme Error
 	 *
 	 * @param  string $error
-	 * @return CI_Theme
+	 * @return $this
 	 */
 	public function set_error($error)
 	{
@@ -175,7 +169,7 @@ class Theme {
 	 * Set Page Title
 	 *
 	 * @param  string $title
-	 * @return CI_Theme
+	 * @return $this
 	 */
 	public function set_title($title)
 	{
@@ -199,7 +193,7 @@ class Theme {
 	 * this method instead.
 	 *
 	 * @param  string $heading
-	 * @return CI_Theme
+	 * @return $this
 	 */
 	public function set_heading($heading)
 	{
@@ -213,7 +207,7 @@ class Theme {
 	 * Set Page Description
 	 *
 	 * @param  string $description
-	 * @return CI_Theme
+	 * @return $this
 	 */
 	public function set_description($description)
 	{
@@ -227,7 +221,7 @@ class Theme {
 	 * Set Page Keywords
 	 *
 	 * @param  string $keywords
-	 * @return CI_Theme
+	 * @return $this
 	 */
 	public function set_keywords($keywords)
 	{
@@ -246,7 +240,7 @@ class Theme {
 	 * @param  array  $vars
 	 * @param  string $val
 	 * @param  bool   $global
-	 * @return CI_Theme
+	 * @return $this
 	 */
 	public function set_variables($vars, $val = '', $global = FALSE)
 	{
@@ -278,7 +272,7 @@ class Theme {
 	 *
 	 * @param  string $key
 	 * @param  bool   $global
-	 * @return void
+	 * @return mixed
 	 */
 	public function get_variable($key, $global = FALSE)
 	{
@@ -301,7 +295,7 @@ class Theme {
 	 *
 	 * @param  mixed $css_files
 	 * @param  bool  $prepend
-	 * @return CI_Theme
+	 * @return $this
 	 */
 	public function add_css($css_files, $prepend = FALSE)
 	{
@@ -335,7 +329,7 @@ class Theme {
 	 *
 	 * @param  mixed $js_files
 	 * @param  bool  $prepend
-	 * @return CI_Theme
+	 * @return $this
 	 */
 	public function add_js($js_files, $prepend = FALSE)
 	{
@@ -368,7 +362,7 @@ class Theme {
 	 * will use default js path for the current theme.
 	 *
 	 * @param  mixed $js_files
-	 * @return CI_Theme
+	 * @return $this
 	 */
 	public function add_jsi18n($js_files)
 	{
@@ -396,7 +390,7 @@ class Theme {
 	 * unset them.
 	 *
 	 * @param  mixed $css_files
-	 * @return CI_Theme
+	 * @return $this
 	 */
 	public function remove_css($css_files)
 	{
@@ -421,7 +415,7 @@ class Theme {
 	 * unset them.
 	 *
 	 * @param  mixed $js_files
-	 * @return CI_Theme
+	 * @return $this
 	 */
 	public function remove_js($js_files)
 	{
@@ -450,6 +444,11 @@ class Theme {
 	 */
 	public function view($view, $vars = array(), $return = FALSE)
 	{
+		if (file_exists($this->get_path('functions.php')))
+		{
+			require_once($this->get_path('functions.php'));
+		}
+
 		return $this->_CI->load->view($view, $vars, $return);
 	}
 
@@ -467,20 +466,20 @@ class Theme {
 	 */
 	public function render($view, $content = array(), $return = FALSE)
 	{
-		$file_path = $this->get_path("templates/{$this->template}");
+		$file_path = $this->get_path("templates/{$this->template}.php");
 		if ( ! file_exists($file_path))
 		{
 			throw new Exception('The requested template file "'.$file_path.'" could not be found.');
 		}
 
 		// try to include initialization and theme related functions files
-		if (file_exists($this->get_path('init')))
+		if (file_exists($this->get_path('init.php')))
 		{
-			include($this->get_path('init'));
+			require_once($this->get_path('init.php'));
 		}
-		if (file_exists($this->get_path('functions')))
+		if (file_exists($this->get_path('functions.php')))
 		{
-			include($this->get_path('functions'));
+			require_once($this->get_path('functions.php'));
 		}
 
 		// prepare view data
@@ -506,8 +505,8 @@ class Theme {
 	// --------------------------------------------------------------------
 
 	/**
-	 * Private methods - typically, some kind of helpers, used inside
-	 * other public methods in the class.
+	 * Private methods - typically, some kind of helpers, used inside other
+	 * public/protected methods in the class.
 	 */
 
 	// --------------------------------------------------------------------

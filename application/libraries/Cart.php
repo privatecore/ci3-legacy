@@ -79,7 +79,7 @@ class CI_Cart {
 	 *
 	 * @var object
 	 */
-	protected $CI;
+	protected $_CI;
 
 	/**
 	 * Contents of the cart
@@ -99,16 +99,16 @@ class CI_Cart {
 	public function __construct($params = array())
 	{
 		// Set the super object to a local variable for use later
-		$this->CI =& get_instance();
+		$this->_CI =& get_instance();
 
 		// Are any config settings being passed manually?  If so, set them
 		$config = is_array($params) ? $params : array();
 
 		// Load the Sessions class
-		$this->CI->load->driver('session', $config);
+		$this->_CI->load->driver('session', $config);
 
 		// Grab the shopping cart array from the session table
-		$this->_cart_contents = $this->CI->session->userdata('cart_contents');
+		$this->_cart_contents = $this->_CI->session->userdata('cart_contents');
 		if ($this->_cart_contents === NULL)
 		{
 			// No cart exists so we'll set some base values
@@ -178,7 +178,7 @@ class CI_Cart {
 	 * Insert
 	 *
 	 * @param	array
-	 * @return	bool
+	 * @return	mixed
 	 */
 	protected function _insert($items = array())
 	{
@@ -406,7 +406,7 @@ class CI_Cart {
 		// Is our cart empty? If so we delete it from the session
 		if (count($this->_cart_contents) <= 2)
 		{
-			$this->CI->session->unset_userdata('cart_contents');
+			$this->_CI->session->unset_userdata('cart_contents');
 
 			// Nothing more to do... coffee time!
 			return FALSE;
@@ -414,7 +414,7 @@ class CI_Cart {
 
 		// If we made it this far it means that our cart has data.
 		// Let's pass it to the Session class so it can be stored
-		$this->CI->session->set_userdata(array('cart_contents' => $this->_cart_contents));
+		$this->_CI->session->set_userdata(array('cart_contents' => $this->_cart_contents));
 
 		// Woot!
 		return TRUE;
@@ -493,14 +493,14 @@ class CI_Cart {
 	 *
 	 * Returns the details of a specific item in the cart
 	 *
-	 * @param	string	$row_id
+	 * @param	string	$rowid
 	 * @return	array
 	 */
-	public function get_item($row_id)
+	public function get_item($rowid)
 	{
-		return (in_array($row_id, array('total_items', 'cart_total'), TRUE) OR ! isset($this->_cart_contents[$row_id]))
+		return (in_array($rowid, array('total_items', 'cart_total'), TRUE) OR ! isset($this->_cart_contents[$rowid]))
 			? FALSE
-			: $this->_cart_contents[$row_id];
+			: $this->_cart_contents[$rowid];
 	}
 
 	// --------------------------------------------------------------------
@@ -511,12 +511,12 @@ class CI_Cart {
 	 * Returns TRUE if the rowid passed to this function correlates to an item
 	 * that has options associated with it.
 	 *
-	 * @param	string	$row_id = ''
+	 * @param	string	$rowid = ''
 	 * @return	bool
 	 */
-	public function has_options($row_id = '')
+	public function has_options($rowid = '')
 	{
-		return (isset($this->_cart_contents[$row_id]['options']) && count($this->_cart_contents[$row_id]['options']) !== 0);
+		return (isset($this->_cart_contents[$rowid]['options']) && count($this->_cart_contents[$rowid]['options']) !== 0);
 	}
 
 	// --------------------------------------------------------------------
@@ -526,12 +526,12 @@ class CI_Cart {
 	 *
 	 * Returns the an array of options, for a particular product row ID
 	 *
-	 * @param	string	$row_id = ''
+	 * @param	string	$rowid = ''
 	 * @return	array
 	 */
-	public function product_options($row_id = '')
+	public function product_options($rowid = '')
 	{
-		return isset($this->_cart_contents[$row_id]['options']) ? $this->_cart_contents[$row_id]['options'] : array();
+		return isset($this->_cart_contents[$rowid]['options']) ? $this->_cart_contents[$rowid]['options'] : array();
 	}
 
 	// --------------------------------------------------------------------
@@ -546,7 +546,7 @@ class CI_Cart {
 	 */
 	public function format_number($n = '')
 	{
-		return ($n === '') ? '' : number_format( (float) $n, 2, '.', ',');
+		return ($n !== '') ? number_format((float) $n, 2, '.', ',') : $n;
 	}
 
 	// --------------------------------------------------------------------
@@ -561,7 +561,7 @@ class CI_Cart {
 	public function destroy()
 	{
 		$this->_cart_contents = array('cart_total' => 0, 'total_items' => 0);
-		$this->CI->session->unset_userdata('cart_contents');
+		$this->_CI->session->unset_userdata('cart_contents');
 	}
 
 }

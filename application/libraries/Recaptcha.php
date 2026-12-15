@@ -81,9 +81,9 @@ class Recaptcha {
 	 * Calls the reCAPTCHA siteverify API to verify whether the user passes
 	 * CAPTCHA test
 	 *
-	 * @param string $remote_ip IP address of end user
-	 * @param string $response  Response string from recaptcha verification
-	 * @return object
+	 * @param  string $remote_ip IP address of end user
+	 * @param  string $response  Response string from recaptcha verification
+	 * @return array
 	 */
 	public function verify($remote_ip, $response)
 	{
@@ -92,19 +92,16 @@ class Recaptcha {
 		// discard empty solution submissions
 		if (empty($response))
 		{
-
 			$result['success'] = FALSE;
 			$result['error-codes'] = 'missing-input-response';
 		}
 		else
 		{
-			$verify = json_decode($this->request(
-				[
-					'secret'   => $this->secret,
-					'remoteip' => $remote_ip,
-					'response' => $response
-				]
-			), TRUE);
+			$verify = json_decode($this->request([
+				'secret'   => $this->secret,
+				'remoteip' => $remote_ip,
+				'response' => $response
+			]), TRUE);
 
 			if (isset($verify['success']) && $verify['success'] == TRUE)
 			{

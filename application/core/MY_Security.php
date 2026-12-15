@@ -29,10 +29,10 @@ class MY_Security extends CI_Security {
 	protected function _sanitize_naughty_html($matches)
 	{
 		static $naughty_tags    = array(
-			'alert', 'prompt', 'confirm', 'applet', 'audio', 'basefont', 'base', 'behavior', 'bgsound',
-			'blink', 'body', 'embed', 'expression', 'form', 'frameset', 'frame', 'head', 'html', 'ilayer',
-			'isindex', 'layer', 'link', 'meta', 'keygen', 'object', 'plaintext', 'script', 'title',
-			'math', 'xml', 'xss'
+			'alert', 'applet', 'audio', 'base', 'basefont', 'behavior', 'bgsound', 'blink', 'body', 'confirm',
+			'embed', 'expression', 'form', 'frame', 'frameset', 'head', 'html', 'ilayer', 'input', 'isindex',
+			'keygen', 'layer', 'link', 'math', 'meta', 'object', 'plaintext', 'prompt', 'script', 'select',
+			'style', 'textarea', 'title', 'xml', 'xss',
 		);
 
 		static $evil_attributes = array(
@@ -71,7 +71,7 @@ class MY_Security extends CI_Security {
 				// Strip any non-alpha characters that may precede an attribute.
 				// Browsers often parse these incorrectly and that has been a
 				// of numerous XSS issues we've had.
-				$matches['attributes'] = preg_replace('#^[^a-z]+#i', '', $matches['attributes']);
+				$matches['attributes'] = preg_replace('#^[^:@a-z]+#i', '', $matches['attributes']);
 
 				if ( ! preg_match($attributes_pattern, $matches['attributes'], $attribute, PREG_OFFSET_CAPTURE))
 				{

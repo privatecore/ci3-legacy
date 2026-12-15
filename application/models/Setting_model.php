@@ -24,7 +24,7 @@ class Setting_model extends MY_Model {
 	 *
 	 * @return array|null
 	 */
-	public function get_all()
+	public function get_all(...$attrs)
 	{
 		$query = $this->db->get($this->default_table);
 		if ($query && $query->num_rows())
@@ -43,7 +43,7 @@ class Setting_model extends MY_Model {
 	 *
 	 * @return array|null
 	 */
-	public function get()
+	public function get(...$attrs)
 	{
 		$query = $this->db->get($this->default_table, 1);
 		if ($query && $query->num_rows())
@@ -101,6 +101,5 @@ class Setting_model extends MY_Model {
 
 	public function create($data) { return FALSE; }
 	public function delete($primary_value) { return FALSE; }
-	public function multiselect($key, $value, $attrs = []) { return NULL; }
 
 }

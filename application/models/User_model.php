@@ -20,8 +20,8 @@ class User_model extends MY_Model {
 		'status'        => ['type' => 'integer'],
 		'deleted'       => ['type' => 'integer'],
 		'date_added'    => ['type' => 'datetime', 'format' => 'd.m.Y H:i', 'protected' => TRUE],
-		'date_modified' => ['type' => 'datetime', 'format' => 'd.m.Y H:i', 'protected' => TRUE],
-		'time_modified' => ['type' => 'generic', 'key' => 'date_modified', 'method' => 'strtotime', 'protected' => TRUE, 'sortable' => FALSE],
+		'date_updated'  => ['type' => 'datetime', 'format' => 'd.m.Y H:i', 'protected' => TRUE],
+		'time_updated'  => ['type' => 'generic', 'key' => 'date_updated', 'method' => 'strtotime', 'protected' => TRUE, 'sortable' => FALSE],
 	];
 
 	// --------------------------------------------------------------------

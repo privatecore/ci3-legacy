@@ -362,26 +362,36 @@ class MY_Pagination extends CI_Pagination {
 
 		$base_url = trim($this->base_url);
 
-		$query_string = NULL;
+		$query_string = [];
 		if (strpos($base_url, '?') !== FALSE)
 		{
 			$query_string_sep = '&amp;';
-			parse_str(parse_url($base_url, PHP_URL_QUERY), $query_string);
-
-			$cur_limit = isset($query_string['limit']) ? $query_string['limit'] : min($this->page_limits);
-			unset($query_string['limit']);
-
-			$base_url = strtok($base_url, '?') . '?' . http_build_query($query_string);
+			parse_str(parse_url($base_url, PHP_URL_QUERY) ?: '', $query_string);
+			$query_string = (array) $query_string;
 		}
 		else
 		{
 			$query_string_sep = '?';
 		}
 
+		sort($this->page_limits);
+
+		// capture the active limit before it is stripped from the query string
+		$cur_limit = $query_string['limit'] ?? min($this->page_limits);
+		$cur_limit = (int) $cur_limit;
+		if ( ! in_array($cur_limit, $this->page_limits, TRUE))
+		{
+			$cur_limit = min($this->page_limits);
+		}
+
+		if (strpos($base_url, '?') !== FALSE)
+		{
+			unset($query_string['limit']);
+			$base_url = strtok($base_url, '?') . '?' . http_build_query($query_string);
+		}
+
 		// And here we go...
 		$output = '';
-
-		sort($this->page_limits);
 
 		foreach ($this->page_limits as $limit)
 		{
@@ -415,19 +425,21 @@ class MY_Pagination extends CI_Pagination {
 
 		$base_url = trim($this->base_url);
 
-		$query_string = NULL;
+		// parse the existing query string (if any) out of the base url, the
+		// current sort/dir/limit defaults must be defined in both cases, in
+		// other case they leak into array_merge() and the selected markup
+		$query_string = [];
 		if (strpos($base_url, '?') !== FALSE)
 		{
-			parse_str(parse_url($base_url, PHP_URL_QUERY), $query_string);
-
-			$cur_sort = isset($query_string['sort']) ? $query_string['sort'] : $this->page_sorts[0];
-			$cur_dir = isset($query_string['dir']) ? $query_string['dir'] : $this->page_dirs[0];
-			$cur_limit = isset($query_string['limit']) ? $query_string['limit'] : min($this->page_limits);
+			parse_str(parse_url($base_url, PHP_URL_QUERY) ?: '', $query_string);
+			$query_string = (array) $query_string;
 
 			$base_url = strtok($base_url, '?');
 		}
 
-		$cur_limit = isset($cur_limit) ? $cur_limit : min($this->page_limits);
+		$cur_sort = $query_string['sort'] ?? $this->page_sorts[0];
+		$cur_dir = $query_string['dir'] ?? $this->page_dirs[0];
+		$cur_limit = $query_string['limit'] ?? min($this->page_limits);
 
 		// And here we go...
 		$output = '';

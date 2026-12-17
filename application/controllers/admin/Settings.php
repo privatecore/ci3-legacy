@@ -25,8 +25,8 @@ class Settings extends Admin_Controller {
 	 */
 	public function index()
 	{
-		// get settings
-		$settings = $this->setting_model->set_orders('sort_order', 'asc')->get_all();
+		// get settings (per-request memo, always an array)
+		$settings = $this->setting_model->get_settings();
 
 		if ($this->input->method() == 'post')
 		{
@@ -46,7 +46,10 @@ class Settings extends Admin_Controller {
 			}
 
 			$this->form_validation->set_rules($this->validation_rules);
-			if ($this->form_validation->run() === TRUE)
+
+			// Form_validation::run() returns FALSE when zero rules were set,
+			// so a settings set without any validation rules must pass through
+			if (empty($this->validation_rules) OR $this->form_validation->run() === TRUE)
 			{
 				if ($this->setting_model->update(0, $post_data))
 				{

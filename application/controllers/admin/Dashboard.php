@@ -6,6 +6,16 @@
 class Dashboard extends Admin_Controller {
 
 	/**
+	 * Dashboard is the landing page after login, it is not gated by a
+	 * dedicated permission key
+	 *
+	 * @var string
+	 */
+	protected $acl_key = '';
+
+	// --------------------------------------------------------------------
+
+	/**
 	 * Constructor
 	 */
 	public function __construct()

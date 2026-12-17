@@ -9,6 +9,16 @@
 class Auth extends Admin_Controller {
 
 	/**
+	 * All admin users access login/logout/profile with their own record,
+	 * so this controller is not gated by a dedicated permission key
+	 *
+	 * @var string
+	 */
+	protected $acl_key = '';
+
+	// --------------------------------------------------------------------
+
+	/**
 	 * Constructor
 	 */
 	public function __construct()
@@ -57,7 +67,7 @@ class Auth extends Admin_Controller {
 
 		// declare login template
 		$this->theme->set_template('login');
-		$this->theme->render('admin/auth/login');
+		$this->theme->render('auth/login');
 	}
 
 	// --------------------------------------------------------------------
@@ -79,7 +89,7 @@ class Auth extends Admin_Controller {
 			'item'              => $this->acl->get_user(),
 		];
 
-		$this->theme->render('admin/auth/profile', $content);
+		$this->theme->render('auth/profile', $content);
 	}
 
 	// --------------------------------------------------------------------

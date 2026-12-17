@@ -49,7 +49,7 @@
 |		my-controller/my-method	-> my_controller/my_method
 */
 $route['default_controller'] = 'public/welcome/index';
-$route['404_override'] = 'public/errors/error_404';
+$route['404_override'] = 'errors/error_404';
 $route['translate_uri_dashes'] = TRUE;
 
  // cli
@@ -67,4 +67,7 @@ $route['admin/(:any)/(:any)'] = 'admin/$1/$2/index';
 $route['admin/(:any)'] = 'admin/$1/index';
 
 // public
-$route['(.*)'] = 'public/information/index';
+// Catch-all: unknown URLs render the public welcome page until a CMS /
+// information module exists. '404_override' still fires for the edge case
+// that the welcome controller itself is missing.
+$route['(.*)'] = 'public/welcome/index';

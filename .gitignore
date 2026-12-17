@@ -1,5 +1,6 @@
 # CodeIgniter3
 application/config/development
+application/config/production
 application/logs/*
 !application/logs/index.html
 !application/logs/.htaccess
@@ -17,12 +18,15 @@ assets/*
 !*/third_party/index.html
 sitemap.xml
 tmp
+/.env*
 
 # Composer
 /vendor/
 
 # Docker
 /docker/mysql/data/
+/*.override.yml
+/*.override.yaml
 
 # JetBrains PhpStorm
 /nbproject/
@@ -39,6 +43,7 @@ tmp
 *.sublime-project
 /tests/tests/
 /tests/results/
+/tests/.phpunit.cache/
 
 # Visual Studio Code
 .vscode/

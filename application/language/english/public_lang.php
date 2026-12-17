@@ -3,3 +3,6 @@
 /**
  * Public Language File
  */
+
+// title
+$lang['public_title_home'] = 'Home';

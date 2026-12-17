@@ -18,7 +18,7 @@ $lang['settings_input_meta_keywords'] = 'Page keywords';
 $lang['settings_input_meta_title'] = 'Page title';
 $lang['settings_input_per_page'] = 'Show per page';
 $lang['settings_input_site_address'] = 'Address';
-$lang['settings_input_site_email'] = 'Site Email';
+$lang['settings_input_site_email'] = 'Site email';
 $lang['settings_input_site_home'] = 'Home page';
 $lang['settings_input_site_phone'] = 'Phone';
 $lang['settings_input_site_search'] = 'Search page';
@@ -31,4 +31,4 @@ $lang['settings_help_per_page'] = 'The number of items per page for all pages on
 $lang['settings_message_update_success'] = 'Settings have been successfully saved.';
 
 // error
-$lang['settings_error_update_failed'] = 'There was a problem saving the settings. Please try againe settings. Please try again.';
+$lang['settings_error_update_failed'] = 'There was a problem saving the settings. Please try again.';

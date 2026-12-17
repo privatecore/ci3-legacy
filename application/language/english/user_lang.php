@@ -17,11 +17,11 @@ $lang['user_title_login'] = 'Login';
 $lang['user_title_profile'] = 'Profile';
 
 // description
-$lang['user_description_profile'] = 'User Profile';
+$lang['user_description_profile'] = 'User profile';
 
 // message
-$lang['user_message_login_welcome'] = 'Please log in to start your session';
+$lang['user_message_login_welcome'] = 'Please log in to start your session.';
 
 // error
 $lang['user_error_login_failed'] = 'Invalid email or password.';
-$lang['user_error_too_many_attempts'] = 'You have made too many login attempts too quickly. Please wait for %s seconds and try again.';
+$lang['user_error_too_many_attempts'] = 'You have made too many login attempts. Please wait %s seconds and try again.';

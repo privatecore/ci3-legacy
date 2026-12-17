@@ -19,7 +19,7 @@ $lang['admin_title_user'] = 'Users';
 $lang['admin_description_dashboard'] = 'Control panel';
 $lang['admin_description_entry_add'] = 'Add a new entry';
 $lang['admin_description_entry_delete'] = 'Delete entry';
-$lang['admin_description_entry_edit'] = 'Edit entry';
+$lang['admin_description_entry_edit'] = 'Edit entry #%s';
 $lang['admin_description_entry_list'] = 'Manage entry list';
 $lang['admin_description_entry_view'] = 'View entry';
 
@@ -87,9 +87,9 @@ $lang['admin_help_passwords'] = '* Fill in only if you need to change the passwo
 
 // message
 $lang['admin_message_entry_add_success'] = 'The entry has been successfully added.';
-$lang['admin_message_entry_clone_confirm'] = 'Click on <strong>&laquo;Clone&raquo;</strong> if you really want to clone the entry with identifier <strong>#<span class="modal-text-append">%s</span></strong>.<br><strong>This action cannot be undone!</strong>';
+$lang['admin_message_entry_clone_confirm'] = 'Click on <strong>&laquo;Clone&raquo;</strong> if you really want to clone the entry with identifier <strong>#<span class="modal-text-append"></span></strong>.<br><strong>This action cannot be undone!</strong>';
 $lang['admin_message_entry_clone_success'] = 'The entry has been successfully cloned.';
-$lang['admin_message_entry_delete_confirm'] = 'Click on <strong>&laquo;Delete&raquo;</strong> if you really want to delete the entry with identifier <strong>#<span class="modal-text-append">%s</span></strong>.<br><strong>This action cannot be undone!</strong>';
+$lang['admin_message_entry_delete_confirm'] = 'Click on <strong>&laquo;Delete&raquo;</strong> if you really want to delete the entry with identifier <strong>#<span class="modal-text-append"></span></strong>.<br><strong>This action cannot be undone!</strong>';
 $lang['admin_message_entry_delete_success'] = 'The entry has been successfully deleted.';
 $lang['admin_message_entry_edit_success'] = 'The entry has been successfully edited.';
 $lang['admin_message_upload_success'] = 'Upload was successful.';

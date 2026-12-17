@@ -56,7 +56,7 @@ $autoload['packages'] = array();
 |
 |	$autoload['libraries'] = array('user_agent' => 'ua');
 */
-$autoload['libraries'] = array('database', 'session', 'form_validation', 'pagination', 'email', 'cart', 'acl', 'user_agent');
+$autoload['libraries'] = array('database', 'session', 'form_validation', 'pagination', 'email', 'acl', 'user_agent');
 
 /*
 | -------------------------------------------------------------------
@@ -80,7 +80,7 @@ $autoload['drivers'] = array();
 |
 |	$autoload['helper'] = array('url', 'file');
 */
-$autoload['helper'] = array('core', 'date', 'file', 'form', 'html', 'language', 'output', 'path', 'security', 'string', 'text', 'url');
+$autoload['helper'] = array('core', 'date', 'file', 'form', 'html', 'language', 'path', 'security', 'string', 'text', 'url');
 
 /*
 | -------------------------------------------------------------------

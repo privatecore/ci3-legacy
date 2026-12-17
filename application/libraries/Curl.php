@@ -402,6 +402,10 @@ class Curl {
 	{
 		$ch = curl_init($url);
 
+		// clear error state from any previous request, so callers can always
+		// observe the error result of the current one
+		$this->error_code = $this->error_string = NULL;
+
 		$this->_options[CURLOPT_TIMEOUT] ??= 30;
 		$this->_options[CURLOPT_RETURNTRANSFER] ??= TRUE;
 		$this->_options[CURLOPT_FAILONERROR] ??= FALSE;
@@ -512,7 +516,10 @@ class Curl {
 	protected function _reset()
 	{
 		$this->_headers = $this->_options = [];
-		$this->error_code = $this->error_string = NULL;
+
+		// NOTE: error_code/error_string are intentionally NOT reset here, they
+		// are cleared at the beginning of each request() call instead, so the
+		// cURL error state of the finished request stays observable for callers
 	}
 
 }

@@ -25,7 +25,7 @@ if ( ! function_exists('sprintf_assoc'))
 		{
 			foreach ($vars as $key => $value)
 			{
-				if (is_array($value) OR is_object($value))
+				if (is_null($value) OR is_array($value) OR is_object($value))
 				{
 					continue;
 				}
@@ -96,16 +96,16 @@ if ( ! function_exists('phone_format'))
 		switch ($format)
 		{
 			case 'e164':
-				$str = strpos($str, '8') === 0 ? '7'.substr($str, 1, -1) : $str;
+				$str = strpos($str, '8') === 0 ? '7'.substr($str, 1) : $str;
 				$result = '+'.$str;
 				break;
 			case 'international':
-				$str = strpos($str, '8') === 0 ? '7'.substr($str, 1, -1) : $str;
+				$str = strpos($str, '8') === 0 ? '7'.substr($str, 1) : $str;
 				$result = preg_replace('/(\d{1})(\d{3})(\d{3})(\d{2})(\d{2})/', '+$1 $2 $3-$4-$5', $str);
 				break;
 			break;
 			case 'national':
-				$str = strpos($str, '8') !== 0 ? '8'.substr($str, 1, -1) : $str;
+				$str = strpos($str, '8') !== 0 ? '8'.substr($str, 1) : $str;
 				$result = preg_replace('/(\d{1})(\d{3})(\d{3})(\d{2})(\d{2})/', '$1 $2 $3-$4-$5', $str);
 				break;
 			default:

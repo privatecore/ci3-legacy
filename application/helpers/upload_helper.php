@@ -109,7 +109,7 @@ if ( ! function_exists('cleanup_upload'))
 		{
 			return FALSE;
 		}
-		if (is_multi_array($upload_data))
+		if ( ! is_multi_array($upload_data))
 		{
 			$upload_data = [$upload_data];
 		}

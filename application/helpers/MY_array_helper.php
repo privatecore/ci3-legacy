@@ -1,45 +1,5 @@
 <?php defined('BASEPATH') OR exit('No direct script access allowed');
 
-if ( ! function_exists('sprintf_assoc'))
-{
-	/**
-	 * Functions vsprintf, sprintf, and printf do not allow for associative arrays
-	 * to perform replacements, `sprintf_assoc` resolves this by using the key
-	 * of the array in the lookup for string replacement.
-	 * http://php.net/manual/en/function.vsprintf.php
-	 *
-	 * @param  string $str     Value of the string needs to be formatted
-	 * @param  array  $vars    Associative array with values needs to be replaced
-	 * @param  string $prefix  Prefix character for pseudo vars
-	 * @param  string $postfix Postfix character for pseudo vars
-	 * @return string
-	 */
-	function sprintf_assoc($str = '', $vars = [], $prefix = '{', $postfix = '}')
-	{
-		if (empty($str))
-		{
-			return '';
-		}
-
-		if (count($vars))
-		{
-			foreach ($vars as $key => $value)
-			{
-				if (is_null($value) OR is_array($value) OR is_object($value))
-				{
-					continue;
-				}
-
-				$str = str_replace($prefix.$key.$postfix, $value, $str);
-			}
-		}
-
-		return $str;
-	}
-}
-
-// --------------------------------------------------------------------
-
 if ( ! function_exists('is_multi_array'))
 {
 	/**

@@ -96,7 +96,7 @@ if ( ! function_exists('form_dropdown'))
 					continue;
 				}
 
-				$form .= '<optgroup label="' . $key . "\">\n";
+				$form .= '<optgroup label="' . html_escape($key) . "\">\n";
 
 				foreach ($val as $optgroup_key => $optgroup_val)
 				{

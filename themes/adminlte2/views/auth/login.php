@@ -32,4 +32,3 @@
 	</div><!-- /.row -->
 <?= form_close(); ?>
 
-<a href="<?= base_url('admin/remind') ?>"><?= lang('user_button_forgot_password'); ?></a>

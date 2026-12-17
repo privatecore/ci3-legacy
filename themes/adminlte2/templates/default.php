@@ -94,7 +94,7 @@
 		<section class="content-header">
 			<h1>
 				<?= $title; ?>
-				<small><?= $description; ?></small>
+				<small><?= $description ?? ''; ?></small>
 			</h1>
 		</section>
 

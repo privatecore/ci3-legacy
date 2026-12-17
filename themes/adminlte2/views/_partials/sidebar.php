@@ -13,43 +13,14 @@
 					<span><?= lang('admin_title_dashboard'); ?></span>
 				</a>
 			</li>
-			<li class="treeview <?= link_active('admin/category', 'active menu-open'); ?>">
-				<a href="#">
-					<i class="fa fa-list"></i>
-					<span><?= lang('admin_title_category'); ?></span>
-					<span class="pull-right-container">
-						<i class="fa fa-angle-left pull-right"></i>
-					</span>
-				</a>
-				<ul class="treeview-menu" <?= link_active('admin/category/item', 'style="display: block;"'); ?>>
-					<li class="<?= link_active('admin/category/item'); ?>">
-						<a href="<?= base_url('admin/category/item') ?>">
-							<i class="fa fa-circle-o"></i>
-							<?= lang('admin_title_category_item'); ?>
-						</a>
-					</li>
-					<li class="<?= link_active('admin/category/item'); ?>">
-						<a href="<?= base_url('admin/category/item') ?>">
-							<i class="fa fa-circle-o"></i>
-							<?= lang('admin_title_category_item'); ?>
-						</a>
-					</li>
-					<li class="<?= link_active('admin/category/item'); ?>">
-						<a href="<?= base_url('admin/category/item') ?>">
-							<i class="fa fa-circle-o"></i>
-							<?= lang('admin_title_category_item'); ?>
-						</a>
-					</li>
-				</ul>
-			</li>
 			<li class="<?= link_active('admin/user'); ?>">
 				<a href="<?= base_url('admin/user') ?>">
 					<i class="fa fa-users"></i>
 					<span><?= lang('admin_title_user'); ?></span>
 				</a>
 			</li>
-			<li class="<?= link_active('admin/setting'); ?>">
-				<a href="<?= base_url('admin/setting') ?>">
+			<li class="<?= link_active('admin/settings'); ?>">
+				<a href="<?= base_url('admin/settings') ?>">
 					<i class="fa fa-cog"></i>
 					<span><?= lang('admin_title_setting'); ?></span>
 				</a>

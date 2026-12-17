@@ -7,9 +7,9 @@
 				<div class="box-body">
 					<?php foreach ($settings as $setting) : ?>
 						<?php $field_data = [];
+						$field_options = [];
 						if ($setting['options'])
 						{
-							$field_options = [];
 							if ($setting['input_type'] == 'dropdown')
 							{
 								$field_options[''] = lang('admin_option_default');
@@ -18,6 +18,10 @@
 							foreach ($lines as $line)
 							{
 								$option = explode('|', $line);
+								if (count($option) < 2)
+								{
+									continue;
+								}
 								$field_options[$option[0]] = $option[1];
 							}
 						}

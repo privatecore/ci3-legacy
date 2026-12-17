@@ -51,11 +51,11 @@ class Migrate extends Cli_Controller {
 	 */
 	public function latest()
 	{
-		if ( ! $this->migration->latest())
+		// CI_Migration::latest() returns TRUE when no migrations exist, so
+		// FALSE is always a real failure
+		if ($this->migration->latest() === FALSE)
 		{
-			// do not exist with error, since only case when 'latest' method can
-			// fall is - no migration files/scripts found
-			$this->exit_error($this->migration->error_string(), EXIT_SUCCESS);
+			$this->exit_error($this->migration->error_string());
 		}
 
 		$this->output_string('Migrated to latest.');
@@ -70,7 +70,8 @@ class Migrate extends Cli_Controller {
 	 */
 	public function current()
 	{
-		if ( ! $this->migration->current())
+		// a version string (including '0') is a success, only FALSE is failure
+		if ($this->migration->current() === FALSE)
 		{
 			$this->exit_error($this->migration->error_string());
 		}
@@ -86,9 +87,15 @@ class Migrate extends Cli_Controller {
 	 * @param  string $target
 	 * @return void
 	 */
-	public function version($target)
+	public function version($target = NULL)
 	{
-		if ( ! $this->migration->version($target))
+		if (empty($target))
+		{
+			$this->exit_error('Migration version is empty.', EXIT_CONFIG);
+		}
+
+		// a version string (including '0') is a success, only FALSE is failure
+		if ($this->migration->version($target) === FALSE)
 		{
 			$this->exit_error($this->migration->error_string());
 		}

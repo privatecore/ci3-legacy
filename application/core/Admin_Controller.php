@@ -18,6 +18,15 @@ class Admin_Controller extends MY_Controller {
 	 */
 	protected $user_defaults = ['limit', 'sort', 'dir'];
 
+	/**
+	 * Permission key used to gate access to the current controller. When NULL
+	 * the key is generated from the directory+class ('admin_user'), set to ''
+	 * explicitly to opt out of the permission check.
+	 *
+	 * @var string|null
+	 */
+	protected $acl_key = NULL;
+
 	// --------------------------------------------------------------------
 
 	/**
@@ -54,8 +63,23 @@ class Admin_Controller extends MY_Controller {
 		// load the admin language file
 		$this->lang->load('admin');
 
-		// prepare theme name
+		// prepare admin theme
 		$this->theme->set_theme($this->config->item('admin_theme'));
+		$this->theme->set_template($this->config->item('admin_template'));
+
+		// per-controller ACL permission gate, only for logged in users;
+		// runs after set_theme() so the themed error_403 page can render
+		if ($this->acl->logged_in() && $this->acl_key !== '')
+		{
+			if ($this->acl->is_allowed($this->acl_key) === FALSE)
+			{
+				log_message('error', 'ACL: user #'.$this->acl->get_user('id').' denied key "'.$acl_key
+					.'" on '.$this->uri->uri_string());
+
+				$this->show_error(HTTP_FORBIDDEN);
+				exit(EXIT_ERROR);
+			}
+		}
 
 		// load core callback triggers
 		$this->load_callback_triggers('@admin_controller');
@@ -112,13 +136,19 @@ class Admin_Controller extends MY_Controller {
 		// case it will fail with additional offset parameter and invalid filters
 		$diff_offset = array_diff_key($this->request_defaults, array_flip(['offset']));
 
-		// build pagination
-		$this->pagination->initialize([
-			'base_url'   => $this->this_url.'?'.http_build_query_rfc3986(array_merge($diff_offset, $this->url_filters)),
-			'total_rows' => $data['total'],
-			'per_page'   => $this->request_defaults['limit'],
-			'page_sorts' => $this->page_sorts,
-		]);
+		// build pagination; the admin config section wins over the globally
+		// auto-loaded config/pagination.php (offset-based links, AdminLTE markup)
+		$this->pagination->initialize(array_merge(
+			(array) $this->config->item('pagination'),
+			[
+				'base_url'    => $this->this_url.'?'.http_build_query_rfc3986(array_merge($diff_offset, $this->url_filters)),
+				'total_rows'  => $data['total'],
+				'per_page'    => $this->request_defaults['limit'],
+				'page_sorts'  => $this->page_sorts,
+				// the limit dropdown and the get_defaults() whitelist share one source
+				'page_limits' => $this->page_limits,
+			]
+		));
 
 		// setup page header data
 		if ( ! $this->theme->get_variable('description'))
@@ -159,7 +189,9 @@ class Admin_Controller extends MY_Controller {
 			$this->validation_rules = $this->get_validation_rules($input_data);
 			$this->form_validation->set_rules($this->validation_rules);
 
-			if ($this->form_validation->run() === TRUE)
+			// Form_validation::run() returns FALSE when zero rules were set,
+			// so controllers without a validation_rules file must pass through
+			if (empty($this->validation_rules) OR $this->form_validation->run() === TRUE)
 			{
 				$input_data = $this->trigger('before_create', $input_data);
 				if ($input_data['id'] = $this->default_model->create($input_data))
@@ -219,14 +251,21 @@ class Admin_Controller extends MY_Controller {
 		if ($this->input->method() == 'post')
 		{
 			$input_data = array_merge($this->input->post(), ['_current' => $item]);
+
+			// the row identity comes from the URL, never from client input, so
+			// validation closures and the update target reference the same row
+			$input_data['id'] = (int) $id;
+
 			$input_data = $this->trigger('before_validate', $input_data);
 			$this->validation_rules = $this->get_validation_rules($input_data);
 			$this->form_validation->set_rules($this->validation_rules);
 
-			if ($this->form_validation->run() === TRUE)
+			// Form_validation::run() returns FALSE when zero rules were set,
+			// so controllers without a validation_rules file must pass through
+			if (empty($this->validation_rules) OR $this->form_validation->run() === TRUE)
 			{
 				$input_data = $this->trigger('before_update', $input_data);
-				if ($this->default_model->update($input_data['id'], $input_data))
+				if ($this->default_model->update((int) $id, $input_data))
 				{
 					$this->trigger('after_update', $input_data);
 					$this->session->set_flashdata('success', lang('admin_message_entry_edit_success'));

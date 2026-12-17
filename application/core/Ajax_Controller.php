@@ -60,12 +60,17 @@ class Ajax_Controller extends MY_Controller {
 		}
 
 		// return status FALSE only for: Client and Server error responses,
-		// HTTP status codes: 400 - 499 and 500 - 599, respectively
-		$data[$this->status_field] ??= $status_code < 400;
+		// HTTP status codes: 400 - 499 and 500 - 599, respectively; the status
+		// flag is merged into associative arrays only - adding it to a list
+		// would corrupt it into an object and to a scalar would be fatal
+		if (is_array($data) && ! array_is_list($data))
+		{
+			$data[$this->status_field] ??= $status_code < 400;
+		}
 
 		// display the data and exit execution
 		$this->output->_display(json_encode($data));
-		exit;
+		exit(EXIT_SUCCESS);
 	}
 
 }

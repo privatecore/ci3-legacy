@@ -178,6 +178,15 @@ class MY_Controller extends CI_Controller {
 	protected $page_dirs = ['asc', 'desc'];
 
 	/**
+	 * Page related per-page limits accepted from the request (mirrors the
+	 * MY_Pagination default). Overridable per controller like $page_sorts;
+	 * keep the config 'default_limit' within this list (or override it).
+	 *
+	 * @var array
+	 */
+	protected $page_limits = [10, 20, 30, 40, 50];
+
+	/**
 	 * Page view file
 	 *
 	 * @var string
@@ -220,14 +229,12 @@ class MY_Controller extends CI_Controller {
 		// get hooks
 		$this->hooks =& load_class('Hooks', 'core');
 
-		// get settings
+		// get settings (per-request memo, always an array)
 		$this->settings = new stdClass();
-		$settings = $this->setting_model->set_orders('sort_order')->get_all();
+		$settings = $this->setting_model->get_settings();
 		foreach ($settings as $setting)
 		{
-			$this->settings->{$setting['name']} = (@unserialize($setting['value']) !== FALSE)
-				? unserialize($setting['value'])
-				: $setting['value'];
+			$this->settings->{$setting['name']} = Setting_model::decode_value($setting['value']);
 		}
 
 		// set default timezone
@@ -371,12 +378,31 @@ class MY_Controller extends CI_Controller {
 	 */
 	protected function get_defaults()
 	{
-		return [
-			'sort'   => strval($this->input->get('sort', TRUE) ?? $this->default_sort),
-			'dir'    => strval($this->input->get('dir', TRUE) ?? $this->default_dir),
-			'limit'  => intval($this->input->get('limit', TRUE) ?? $this->default_limit),
-			'offset' => intval($this->input->get('offset', TRUE) ?? $this->default_offset),
+		// one table-driven pipeline for all four keys: GET value -> scalar
+		// check -> cast -> whitelist/range check -> fallback to the default
+		$definitions = [
+			'sort'   => ['cast' => 'strval',     'allowed' => $this->page_sorts,  'default' => $this->default_sort],
+			'dir'    => ['cast' => 'strtolower', 'allowed' => $this->page_dirs,   'default' => $this->default_dir],
+			'limit'  => ['cast' => 'intval',     'allowed' => $this->page_limits, 'default' => $this->default_limit],
+			'offset' => ['cast' => 'intval',     'allowed' => NULL, 'min' => 0,   'default' => $this->default_offset],
 		];
+
+		$defaults = [];
+		foreach ($definitions as $key => $def)
+		{
+			$value = $this->input->get($key, TRUE);
+			$value = is_scalar($value) ? $def['cast']((string) $value) : NULL;
+			if ($value === NULL OR $value === ''
+				OR ($def['allowed'] !== NULL && ! in_array($value, $def['allowed'], TRUE))
+				OR (isset($def['min']) && $value < $def['min']))
+			{
+				$value = $def['default'];
+			}
+
+			$defaults[$key] = $value;
+		}
+
+		return $defaults;
 	}
 
 	// --------------------------------------------------------------------
@@ -401,6 +427,11 @@ class MY_Controller extends CI_Controller {
 			{
 				$input_data = $this->input->post();
 			}
+
+			// expose the input data to the included rules file via the
+			// controller property, so the rule closures can detect edit mode
+			// and validate against the submitted values
+			$this->validation_input = (array) $input_data;
 
 			include(APPPATH.'validation_rules/'.$this->validation_set.'.php');
 		}
@@ -455,7 +486,9 @@ class MY_Controller extends CI_Controller {
 			{
 				preg_match('/([a-zA-Z0-9\_\-]+)(\(([a-zA-Z0-9\_\-\., ]+)\))?/', $method, $matches);
 				$method = $matches[1];
-				$this->callback_parameters = explode(',', $matches[3]);
+				$this->callback_parameters = (isset($matches[3]) && $matches[3] !== '')
+					? explode(',', $matches[3])
+					: [];
 			}
 
 			if (method_exists($this, $method) && is_callable(array($this, $method)))
@@ -499,7 +532,7 @@ class MY_Controller extends CI_Controller {
 		// prepare page content data before output
 		$content = $this->trigger('before_output', [
 			'heading'     => lang("errors_title_{$status_code}"),
-			'message'     => lang("errors_msg_{$status_code}"),
+			'message'     => lang("errors_message_{$status_code}"),
 			'status_code' => $status_code,
 			'show_error'  => TRUE,
 		]);
@@ -535,7 +568,7 @@ class MY_Controller extends CI_Controller {
 		}
 		else
 		{
-			$value = trim(urldecode($value));
+			$value = trim($value);
 
 			$value = (strpos($value, $this->request_separator) !== FALSE)
 				? array_unique(explode($this->request_separator, $value))

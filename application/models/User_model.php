@@ -53,17 +53,18 @@ class User_model extends MY_Model {
 		{
 			$this->trigger('before_get');
 
-			$query = $this->db
-				->select("{$this->default_table}.*")
-				->where("{$this->default_table}.status", 1)
-				->where("{$this->default_table}.email", $email)
-				->get($this->default_table, 1);
+		$query = $this->db
+			->select("{$this->default_table}.*")
+			->where("{$this->default_table}.status", 1)
+			->where("{$this->default_table}.deleted", 0)
+			->where("{$this->default_table}.email", $email)
+			->get($this->default_table, 1);
 
 			if ($query && $query->num_rows())
 			{
 				$row = $query->row_array();
 
-				if ($row['password'] === hash('sha512', $password.$row['salt']))
+				if ($this->_verify_password($row, $password))
 				{
 					return $this->trigger('after_get', $row);
 				}
@@ -82,7 +83,7 @@ class User_model extends MY_Model {
 	 * @param  string $ip
 	 * @return bool
 	 */
-	public function login_attempt($ip)
+	public function login_attempts($ip)
 	{
 		// delete old entries for login attempts
 		$last_attempt = date('Y-m-d H:i:s', strtotime("-{$this->config->item('login_max_time')} seconds"));
@@ -114,6 +115,81 @@ class User_model extends MY_Model {
 	// --------------------------------------------------------------------
 
 	/**
+	 * _hash_password
+	 *
+	 * Hash the plain-text password using the modern PHP password API.
+	 *
+	 * @param  string $password
+	 * @return string
+	 */
+	protected function _hash_password($password)
+	{
+		return password_hash($password, PASSWORD_DEFAULT);
+	}
+
+	// --------------------------------------------------------------------
+
+	/**
+	 * _verify_password
+	 *
+	 * Verify the plain-text password against the stored hash. Supports the
+	 * modern password_hash() format and the legacy `sha512(password.salt)`
+	 * scheme, transparently upgrading legacy hashes on successful login.
+	 *
+	 * @param  array  $row
+	 * @param  string $password
+	 * @return bool
+	 */
+	protected function _verify_password($row, $password)
+	{
+		$hash = (string) $row['password'];
+
+		// modern password_hash() based verification
+		if (password_verify($password, $hash))
+		{
+			if (password_needs_rehash($hash, PASSWORD_DEFAULT))
+			{
+				$this->_store_password($row['id'], $password);
+			}
+
+			return TRUE;
+		}
+
+		// legacy sha512(password + salt) verification, timing-safe compare
+		if ( ! empty($row['salt']) && hash_equals($hash, hash('sha512', $password.$row['salt'])))
+		{
+			// transparently migrate the legacy hash to the modern format
+			$this->_store_password($row['id'], $password);
+
+			return TRUE;
+		}
+
+		return FALSE;
+	}
+
+	// --------------------------------------------------------------------
+
+	/**
+	 * _store_password
+	 *
+	 * Store a freshly hashed password for the user, clearing the legacy salt.
+	 *
+	 * @param  int    $id
+	 * @param  string $password
+	 * @return void
+	 */
+	protected function _store_password($id, $password)
+	{
+		$this->db
+			->set('password', $this->_hash_password($password))
+			->set('salt', '')
+			->where('id', (int) $id)
+			->update($this->default_table);
+	}
+
+	// --------------------------------------------------------------------
+
+	/**
 	 * _trigger_create_password
 	 *
 	 * @param  array $data
@@ -121,9 +197,9 @@ class User_model extends MY_Model {
 	 */
 	protected function _trigger_create_password($data)
 	{
-		// secure password
-		$data['salt'] = hash('sha512', uniqid(mt_rand(1, mt_getrandmax()), TRUE));
-		$data['password'] = hash('sha512', $data['password'].$data['salt']);
+		// secure password using the modern password hashing API
+		$data['password'] = $this->_hash_password($data['password']);
+		$data['salt'] = '';
 
 		return $data;
 	}
@@ -140,9 +216,9 @@ class User_model extends MY_Model {
 	{
 		if (isset($data['password']) && $data['password'])
 		{
-			// secure password
-			$data['salt'] = hash('sha512', uniqid(mt_rand(1, mt_getrandmax()), TRUE));
-			$data['password'] = hash('sha512', $data['password'].$data['salt']);
+			// secure password using the modern password hashing API
+			$data['password'] = $this->_hash_password($data['password']);
+			$data['salt'] = '';
 		}
 
 		return $data;

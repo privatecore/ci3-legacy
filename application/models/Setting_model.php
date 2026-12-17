@@ -6,6 +6,16 @@
 class Setting_model extends MY_Model {
 
 	/**
+	 * Per-request memo of get_settings() rows. Static because the loader may
+	 * hand out separate model instances; invalidated by update().
+	 *
+	 * @var array|null
+	 */
+	protected static $settings_cache = NULL;
+
+	// --------------------------------------------------------------------
+
+	/**
 	 * Constructor
 	 */
 	public function __construct()
@@ -14,6 +24,33 @@ class Setting_model extends MY_Model {
 
 		// do not allow 'soft-delete' method here
 		$this->soft_delete = FALSE;
+	}
+
+	// --------------------------------------------------------------------
+
+	/**
+	 * Decode a stored setting value. Values are stored with PHP serialize(),
+	 * so this is a plain unserialize(); objects are never expected, hence
+	 * `allowed_classes => FALSE` eliminates the object-injection surface.
+	 * Anything that does not decode is returned as-is.
+	 *
+	 * @param  mixed $value
+	 * @return mixed
+	 */
+	public static function decode_value($value)
+	{
+		if ( ! is_string($value) OR $value === '')
+		{
+			return $value;
+		}
+
+		$decoded = @unserialize($value, ['allowed_classes' => FALSE]);
+		if ($decoded !== FALSE)
+		{
+			return $decoded;
+		}
+
+		return $value;
 	}
 
 	// --------------------------------------------------------------------
@@ -38,6 +75,25 @@ class Setting_model extends MY_Model {
 	// --------------------------------------------------------------------
 
 	/**
+	 * Get all setting rows ordered by sort_order. The query runs once per
+	 * request: rows are memoized on the class (always an array, never NULL)
+	 * and the memo is invalidated by update().
+	 *
+	 * @return array
+	 */
+	public function get_settings()
+	{
+		if (static::$settings_cache === NULL)
+		{
+			static::$settings_cache = (array) $this->set_orders('sort_order', 'asc')->get_all();
+		}
+
+		return static::$settings_cache;
+	}
+
+	// --------------------------------------------------------------------
+
+	/**
 	 * Get single entry from the db with specified filters. If no filters
 	 * was set - return empty result.
 	 *
@@ -57,9 +113,10 @@ class Setting_model extends MY_Model {
 	// --------------------------------------------------------------------
 
 	/**
-	 * Update all existing entries in the db. Return TRUE, if even single
-	 * entry was updated successfully or FALSE in case of errors, empty
-	 * data provided.
+	 * Update all existing entries in the db. Return TRUE, if the data was
+	 * processed and at least one targeted setting row exists, FALSE in case
+	 * of errors or empty data provided. Re-saving unchanged values still
+	 * counts as success.
 	 *
 	 * @param  int|array $primary_value
 	 * @param  array     $data
@@ -79,11 +136,18 @@ class Setting_model extends MY_Model {
 					->where('name', $key)
 					->update($this->default_table);
 
-				if ($this->db->affected_rows())
+				// success is keyed on the query having run against an existing
+				// row, not on the changed-row count: an unchanged value
+				// re-saved in the same second reports zero changes but must
+				// succeed; a missing setting name must still not report success
+				if ($this->db->where('name', $key)->count_all_results($this->default_table))
 				{
 					$result = TRUE;
 				}
 			}
+
+			// post-save renders must see the fresh values
+			static::$settings_cache = NULL;
 		}
 
 		return $result;

@@ -29,14 +29,14 @@ class MY_Security extends CI_Security {
 	protected function _sanitize_naughty_html($matches)
 	{
 		static $naughty_tags    = array(
-			'alert', 'applet', 'audio', 'base', 'basefont', 'behavior', 'bgsound', 'blink', 'body', 'confirm',
-			'embed', 'expression', 'form', 'frame', 'frameset', 'head', 'html', 'ilayer', 'input', 'isindex',
-			'keygen', 'layer', 'link', 'math', 'meta', 'object', 'plaintext', 'prompt', 'script', 'select',
-			'style', 'textarea', 'title', 'xml', 'xss',
+			'alert', 'area', 'prompt', 'confirm', 'applet', 'audio', 'basefont', 'base', 'behavior', 'bgsound',
+			'blink', 'body', 'embed', 'expression', 'form', 'frameset', 'frame', 'head', 'html', 'ilayer',
+			'iframe', 'input', 'button', 'select', 'isindex', 'layer', 'link', 'meta', 'keygen', 'object',
+			'plaintext', 'style', 'script', 'textarea', 'title', 'math', 'video', 'svg', 'xml', 'xss',
 		);
 
 		static $evil_attributes = array(
-			'on\w+', 'xmlns', 'formaction', 'form', 'xlink:href', 'FSCommand', 'seekSegmentTime'
+			'on\w+', 'style', 'xmlns', 'formaction', 'form', 'xlink:href', 'FSCommand', 'seekSegmentTime'
 		);
 
 		// First, escape unclosed tags
@@ -62,8 +62,11 @@ class MY_Security extends CI_Security {
 				.'(?:\s*=(?<value>[^\s\042\047=><`]+|\s*\042[^\042]*\042|\s*\047[^\047]*\047|\s*(?U:[^\s\042\047=><`]*)))' // attribute-value separator
 				.'#i';
 
-			// Blacklist pattern for evil attribute names
-			$is_evil_pattern = '#^('.implode('|', $evil_attributes).')$#i';
+			// Blacklist pattern for evil attribute names; the leading-strip
+			// regex below deliberately preserves '@' and ':' (framework
+			// attribute prefixes), so the evil-name check must tolerate an
+			// optional leading '@'/':' - otherwise '@onerror=' passes through
+			$is_evil_pattern = '#^[@:]?('.implode('|', $evil_attributes).')$#i';
 
 			// Each iteration filters a single attribute
 			do

@@ -45,6 +45,6 @@ if (isset($this->validation_input['id']) && $this->validation_input['id'])
 	// if one is set -> validate submited data
 	$validation_rules = array_merge($validation_rules, [
 		['field' => 'password', 'label' => 'lang:admin_input_password', 'rules' => 'trim|min_length[5]'],
-		['field' => 'password_repeat', 'label' => 'lang:admin_label_password_repeat', 'rules' => 'trim|matches[password]'],
+		['field' => 'password_repeat', 'label' => 'lang:admin_input_password_repeat', 'rules' => 'trim|matches[password]'],
 	]);
 }

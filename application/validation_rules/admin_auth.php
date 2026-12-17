@@ -7,8 +7,8 @@
  */
 $_validate_login = function()
 {
-	// do nothing if username and/or password is not set
-	if (empty($this->validation_input['username']) OR empty($this->validation_input['password']))
+	// do nothing if email and/or password is not set
+	if (empty($this->validation_input['email']) OR empty($this->validation_input['password']))
 	{
 		return TRUE;
 	}
@@ -18,12 +18,12 @@ $_validate_login = function()
 	if ($this->user_model->login_attempts($this->input->ip_address()) === FALSE)
 	{
 		$this->form_validation->set_message('_validate_login',
-			sprintf(lang('user_error_max_login_attempts'), $this->config->item('login_max_time'))
+			sprintf(lang('user_error_too_many_attempts'), $this->config->item('login_max_time'))
 		);
 		return FALSE;
 	}
 
-	if ( ! ($user = $this->user_model->login($this->validation_input['username'], $this->validation_input['password'])))
+	if ( ! ($user = $this->user_model->login($this->validation_input['email'], $this->validation_input['password'])))
 	{
 		$this->form_validation->set_message('_validate_login', lang('user_error_login_failed'));
 		return FALSE;
@@ -37,7 +37,7 @@ $_validate_login = function()
 // --------------------------------------------------------------------
 
 $validation_rules = [
-	['field' => 'username', 'label' => 'lang:admin_input_email', 'rules' => 'required|trim|max_length[128]'],
+	['field' => 'email', 'label' => 'lang:admin_input_email', 'rules' => 'required|trim|max_length[128]'],
 	['field' => 'password', 'label' => 'lang:admin_input_password', 'rules' => 'required|trim|max_length[128]'],
 	['field' => 'login', 'rules' => [['_validate_login', $_validate_login]]],
 ];

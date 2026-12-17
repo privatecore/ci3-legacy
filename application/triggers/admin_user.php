@@ -35,9 +35,11 @@ if ( ! function_exists('_trigger_after_update'))
 	{
 		$CI =& get_instance();
 
-		if ($data['id'] == $CI->acl->get_user('id'))
+		// only a password change invalidates the current session, harmless
+		// profile edits (name etc.) must not force a re-login
+		if ( ! empty($data['password']) && $data['id'] == $CI->acl->get_user('id'))
 		{
-			// logout current user if he tries to update/change data
+			// logout current user if he changes his own password
 			$CI->acl->logout();
 		}
 	}

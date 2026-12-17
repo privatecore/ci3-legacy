@@ -3,17 +3,17 @@
 /**
  * ACL class
  *
- * This class enables you to apply permissions to controllers, controller and models,
- * as well as more fine tuned permissions at code level.
+ * This class enables you to apply permissions to controllers, controller and
+ * models, as well as more fine tuned permissions at code level.
  */
 class Acl {
 
 	/**
 	 * CI Singleton
 	 *
-	 * @var	object
+	 * @var object
 	 */
-	protected $_CI;
+	protected $CI;
 
 	/**
 	 * Session field with current user data
@@ -30,6 +30,13 @@ class Acl {
 	protected $acl_user = NULL;
 
 	/**
+	 * Current user access
+	 *
+	 * @var array
+	 */
+	protected $acl_access = [];
+
+	/**
 	 * Current user permissions
 	 *
 	 * @var array
@@ -43,14 +50,16 @@ class Acl {
 	 */
 	public function __construct()
 	{
-		$this->_CI =& get_instance();
+		$this->CI =& get_instance();
 
 		// load the session library
-		$this->_CI->load->library('session');
+		$this->CI->load->library('session');
 
 		if ($this->logged_in())
 		{
 			$this->acl_user = $this->get_user();
+			$this->acl_access = $this->get_access();
+			$this->acl_permissions = $this->get_permissions();
 		}
 
 		log_message('debug', 'ACL Class Initialized');
@@ -69,8 +78,8 @@ class Acl {
 		if ($data)
 		{
 			// regenerate the session (for security purpose: to avoid session fixation)
-			$this->_CI->session->sess_regenerate(FALSE);
-			$this->_CI->session->set_userdata($this->acl_key, $data);
+			$this->CI->session->sess_regenerate(FALSE);
+			$this->CI->session->set_userdata($this->acl_key, $data);
 		}
 	}
 
@@ -83,8 +92,8 @@ class Acl {
 	 */
 	public function logout()
 	{
-		$this->_CI->session->unset_userdata($this->acl_key);
-		$this->_CI->session->sess_destroy();
+		$this->CI->session->unset_userdata($this->acl_key);
+		$this->CI->session->sess_destroy();
 	}
 
 	// --------------------------------------------------------------------
@@ -96,7 +105,7 @@ class Acl {
 	 */
 	public function logged_in()
 	{
-		return $this->_CI->session->has_userdata($this->acl_key);
+		return $this->CI->session->has_userdata($this->acl_key);
 	}
 
 	// --------------------------------------------------------------------
@@ -109,13 +118,192 @@ class Acl {
 	 */
 	public function get_user($key = NULL)
 	{
-		$user = $this->_CI->session->userdata($this->acl_key);
+		$user = $this->CI->session->userdata($this->acl_key);
+
 		if (isset($key))
 		{
 			return isset($user[$key]) ? $user[$key] : NULL;
 		}
 
 		return $user;
+	}
+
+	// --------------------------------------------------------------------
+
+	/**
+	 * Get Access
+	 *
+	 * Get all user access and merges them to build a full
+	 * list of access a specific user.
+	 *
+	 * @return array
+	 */
+	public function get_access()
+	{
+		// load the acl model
+		$this->CI->load->model('acl_model');
+
+		return $this->CI->acl_model->get_user_access($this->acl_user['id']);;
+	}
+
+	// --------------------------------------------------------------------
+
+	/**
+	 * Get Permissions
+	 *
+	 * Get all user permissions and merges them to build a full
+	 * list of permissions a specific user.
+	 *
+	 * @return array
+	 */
+	public function get_permissions()
+	{
+		// load the acl model
+		$this->CI->load->model('acl_model');
+
+		return $this->CI->acl_model->get_user_permissions($this->acl_user['id']);
+	}
+
+	// --------------------------------------------------------------------
+
+	/**
+	 * Has Access
+	 *
+	 * Checks to see if a user should be granted an access or not
+	 *
+	 * @param  string $controller
+	 * @param  array  $access
+	 * @return bool
+	 */
+	public function has_access($controller, $access = [])
+	{
+		if ( ! $controller)
+		{
+			return FALSE;
+		}
+
+		$access OR $access = $this->acl_access;
+
+		return is_array($controller)
+			? array_intersect_key(array_flip($controller), $access)
+			: array_key_exists($controller, $access);
+	}
+
+	// --------------------------------------------------------------------
+
+	/**
+	 * Has Permission
+	 *
+	 * Checks to see if a user should be granted a permission or not
+	 *
+	 * @param  string $key
+	 * @param  array  $permissions
+	 * @return bool
+	 */
+	public function has_permission($key, $permissions = [])
+	{
+		if ( ! $key)
+		{
+			return FALSE;
+		}
+
+		$permissions OR $permissions = $this->acl_permissions;
+
+		return is_array($key)
+			? array_intersect_key(array_flip($key), $permissions)
+			: array_key_exists($key, $permissions);
+	}
+
+	// --------------------------------------------------------------------
+
+	/**
+	 * Is Granted
+	 *
+	 * Checks to see if an access should be granted
+	 *
+	 * @param  string $controller
+	 * @param  array  $access
+	 * @return bool
+	 */
+	public function is_granted($controller, $access = [])
+	{
+		if ( ! $controller)
+		{
+			return FALSE;
+		}
+
+		$access OR $access = $this->acl_access;
+
+		return $this->has_access($controller, $access);
+	}
+
+	// --------------------------------------------------------------------
+
+	/**
+	 * Is Forbidden
+	 *
+	 * Checks to see if an access should be forbidden
+	 *
+	 * @param  string $controller
+	 * @param  array  $access
+	 * @return bool
+	 */
+	public function is_forbidden($controller, $access = [])
+	{
+		if ( ! $controller)
+		{
+			return FALSE;
+		}
+
+		$access OR $access = $this->acl_access;
+
+		return ! $this->has_access($controller, $access);
+	}
+
+	// --------------------------------------------------------------------
+
+	/**
+	 * Is Allowed
+	 *
+	 * Checks to see if a permission should be allowed
+	 *
+	 * @param  string $key
+	 * @param  array  $permissions
+	 * @return bool
+	 */
+	public function is_allowed($key, $permissions = [])
+	{
+		if ( ! $key)
+		{
+			return FALSE;
+		}
+
+		$permissions OR $permissions = $this->acl_permissions;
+
+		return $this->has_permission($key, $permissions);
+	}
+
+	// --------------------------------------------------------------------
+
+	/**
+	 * Is Denied
+	 *
+	 * Checks to see if a permission should be denied
+	 *
+	 * @param  string $key
+	 * @param  array  $permissions
+	 * @return bool
+	 */
+	public function is_denied($key, $permissions = [])
+	{
+		if ( ! $key)
+		{
+			return FALSE;
+		}
+
+		$permissions OR $permissions = $this->acl_permissions;
+
+		return ! $this->has_permission($key, $permissions);
 	}
 
 }

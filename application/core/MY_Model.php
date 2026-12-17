@@ -573,12 +573,14 @@ class MY_Model extends CI_Model {
 				$this->db->set($key, $value);
 			}
 
-			$this->db
+			$result = $this->db
 				->set($this->updated_key, unix_to_mysql(time()))
 				->where_in($this->primary_key, (array) $primary_value)
 				->update($this->default_table);
 
-			if ($this->db->affected_rows())
+			// an executed query is a success even if the submitted data matched
+			// the stored values and no rows were actually changed
+			if ($result && $this->db->affected_rows() >= 0)
 			{
 				$this->trigger('after_update', array_merge($data, array($this->primary_key => $primary_value)));
 
@@ -669,12 +671,17 @@ class MY_Model extends CI_Model {
 	/**
 	 * Protect attributes by removing them from $data array.
 	 *
-	 * @param  array $data
+	 * @param  array  $data
+	 * @param  string $event
 	 * @return array
 	 */
-	protected function protect_attributes($data)
+	protected function protect_attributes($data, $event = '')
 	{
 		$data = array_intersect_key($data, $this->attributes);
+
+		// callback parameters are stored per event, fall back to the flat
+		// list for calls made outside of the trigger mechanism
+		$parameters = $this->callback_parameters[$event] ?? $this->callback_parameters;
 
 		foreach ($this->attributes as $key => $value)
 		{
@@ -686,7 +693,7 @@ class MY_Model extends CI_Model {
 			// strict parameters are used to unset any protected attributes while
 			// operating in non-strict mode - the primary key is retained - this
 			// behavior is necessary for the update_batch method
-			if (isset($this->callback_parameters['strict']) OR $key !== $this->primary_key)
+			if (in_array('strict', (array) $parameters) OR $key !== $this->primary_key)
 			{
 				unset($data[$key]);
 			}
@@ -826,7 +833,9 @@ class MY_Model extends CI_Model {
 					preg_match('/([a-zA-Z0-9\_\-]+)(\(([a-zA-Z0-9\_\-\., ]+)\))?/', $method, $matches);
 
 					$method = $matches[1];
-					$this->callback_parameters[$event] = explode(',', $matches[3]);
+					$this->callback_parameters[$event] = (isset($matches[3]) && $matches[3] !== '')
+						? explode(',', $matches[3])
+						: [];
 				}
 
 				$data = call_user_func_array(array($this, $method), array($data, $event, $last));

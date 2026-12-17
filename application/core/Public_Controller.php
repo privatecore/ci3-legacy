@@ -85,8 +85,8 @@ class Public_Controller extends MY_Controller {
 		$this->theme
 			->set_variables([
 				'meta_title'       => lang("errors_title_{$status_code}"),
-				'meta_description' => $this->settings->meta_description,
-				'meta_keywords'    => $this->settings->meta_keywords,
+				'meta_description' => $this->settings->meta_description ?? '',
+				'meta_keywords'    => $this->settings->meta_keywords ?? '',
 				'breadcrumb'       => [
 					['title' => lang('public_title_home'), 'url' => base_url()],
 					['title' => lang("errors_title_{$status_code}"), 'url' => NULL],

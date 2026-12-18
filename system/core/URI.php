@@ -49,6 +49,13 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  * @author		EllisLab Dev Team
  * @link		https://codeigniter.com/userguide3/libraries/uri.html
  */
+// Dynamic properties (e.g. $config) are assigned in the constructor; the class
+// does not declare them. PHP >= 8.2 deprecates dynamic property creation.
+// https://www.php.net/manual/en/migration82.deprecated.php
+
+// The attribute parses as a comment on PHP < 8.0 and is a no-op on 8.0/8.1
+// (https://wiki.php.net/rfc/attributes2)
+#[\AllowDynamicProperties]
 class CI_URI {
 
 	/**
@@ -638,7 +645,10 @@ class CI_URI {
 	 */
 	public function ruri_string()
 	{
-		return ltrim(load_class('Router', 'core')->directory, '/').implode('/', $this->rsegments);
+		// Router::$directory stays NULL until a sub-directory is routed; passing
+		// NULL to ltrim() is deprecated in PHP >= 8.1
+		// https://www.php.net/manual/en/migration81.deprecated.php
+		return ltrim((string) load_class('Router', 'core')->directory, '/').implode('/', $this->rsegments);
 	}
 
 }

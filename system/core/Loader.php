@@ -49,6 +49,13 @@ defined('BASEPATH') OR exit('No direct script access allowed');
  * @author		EllisLab Dev Team
  * @link		https://codeigniter.com/userguide3/libraries/loader.html
  */
+// Assigns controller class objects to itself under runtime-chosen property names.
+// PHP >= 8.2 deprecates dynamic property creation.
+// https://www.php.net/manual/en/migration82.deprecated.php
+
+// The attribute parses as a comment on PHP < 8.0 and is a no-op on 8.0/8.1
+// (https://wiki.php.net/rfc/attributes2)
+#[\AllowDynamicProperties]
 class CI_Loader {
 
 	// All these are set automatically. Don't mess with them.

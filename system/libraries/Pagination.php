@@ -523,7 +523,10 @@ class CI_Pagination {
 		}
 
 		// If something isn't quite right, back to the default base page.
-		if ( ! ctype_digit($this->cur_page) OR ($this->use_page_numbers && (int) $this->cur_page === 0))
+		// (string) cast: input->get() returns NULL when the page parameter is
+		// absent (first page) and passing NULL to ctype_digit() is deprecated
+		// in PHP >= 8.1 (https://www.php.net/manual/en/migration81.deprecated.php)
+		if ( ! ctype_digit((string) $this->cur_page) OR ($this->use_page_numbers && (int) $this->cur_page === 0))
 		{
 			$this->cur_page = $base_page;
 		}

@@ -362,10 +362,17 @@ class CI_Session {
 		$this->_config = $params;
 
 		// Security is king
-		ini_set('session.use_trans_sid', 0);
+		// PHP >= 8.4 deprecates changing session.use_trans_sid /
+		// session.use_only_cookies at runtime; set them in php.ini instead
+		// (https://www.php.net/manual/en/migration84.deprecated.php)
+		if (PHP_VERSION_ID < 80400)
+		{
+			ini_set('session.use_trans_sid', 0);
+			ini_set('session.use_only_cookies', 1);
+		}
+
 		ini_set('session.use_strict_mode', 1);
 		ini_set('session.use_cookies', 1);
-		ini_set('session.use_only_cookies', 1);
 
 		$this->_configure_sid_length();
 	}
@@ -421,9 +428,16 @@ class CI_Session {
 			$sid_length         = (int) ini_get('session.sid_length');
 			if (($bits = $sid_length * $bits_per_character) < 160)
 			{
-				// Add as many more characters as necessary to reach at least 160 bits
+				// Add as many more characters as necessary to reach at least 160 bits.
+				// The entropy check is the security baseline and stays; the runtime
+				// ini_set is skipped on PHP >= 8.4, which deprecates changing
+				// session.sid_length (set it in php.ini instead).
+				// https://www.php.net/manual/en/migration84.deprecated.php
 				$sid_length += (int) ceil((160 % $bits) / $bits_per_character);
-				ini_set('session.sid_length', $sid_length);
+				if (PHP_VERSION_ID < 80400)
+				{
+					ini_set('session.sid_length', $sid_length);
+				}
 			}
 		}
 

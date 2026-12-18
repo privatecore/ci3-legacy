@@ -943,13 +943,13 @@ class MY_Model extends CI_Model {
 	// --------------------------------------------------------------------
 
 	/**
-	 * Guess the default database table name by singularising the model name.
+	 * Guess the default database table name by pluralising the model name.
 	 *
 	 * @return string
 	 */
 	private function _fetch_dbtable()
 	{
-		return singular(preg_replace('/(_m|_model)?$/', '', strtolower(get_class($this))));
+		return plural(preg_replace('/(_m|_model)?$/', '', strtolower(get_class($this))));
 	}
 
 }

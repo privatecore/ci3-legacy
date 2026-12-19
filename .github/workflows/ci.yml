@@ -1,0 +1,58 @@
+name: CI
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    # PHP 8.1 is below the composer floor (>= 8.2, per
+    # https://www.php.net/supported-versions.php) - kept as a best-effort
+    # boundary run that may fail without breaking the pipeline
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - php: '8.1'
+            experimental: true
+          - php: '8.2'
+            experimental: false
+          - php: '8.3'
+            experimental: false
+          - php: '8.4'
+            experimental: false
+    continue-on-error: ${{ matrix.experimental }}
+    name: PHP ${{ matrix.php }}${{ matrix.experimental && ' (boundary, non-blocking)' || '' }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          # gd + mysqli: system_boot smoke runs the real index.php boot which
+          # autoloads the database library; mbstring: CI common requirement
+          php-version: ${{ matrix.php }}
+          extensions: mbstring, mysqli, gd
+          coverage: none
+          tools: composer:v2
+
+      - name: Validate composer files
+        run: composer validate --no-check-publish
+
+      - name: Install dependencies
+        # the root package requires php >= 8.2; on the 8.1 boundary run let
+        # composer ignore only that platform check so phpunit can still install
+        run: composer install --no-interaction --prefer-dist --no-progress${{ matrix.php == '8.1' && ' --ignore-platform-req=php' || '' }}
+
+      - name: Lint all PHP sources
+        run: find application system tests index.php -name '*.php' -print0 | xargs -0 -n1 php -l
+
+      - name: Run offline test suite
+        run: composer test

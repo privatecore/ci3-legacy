@@ -1,5 +1,7 @@
 # CodeIgniter 3 - Legacy Modernization Base
 
+![CI](https://github.com/privatecore/ci3-legacy/actions/workflows/ci.yml/badge.svg)
+
 A hardened, fully containerized application foundation built on **CodeIgniter 3.1.13**:
 PHP >= 8.2 (8.4 in containers), an ActiveRecord-style model layer, ACL, a theming engine and
 CRUD-ready admin scaffolding. The application layer extends CI3 without core hacks; the bundled
@@ -122,7 +124,9 @@ themes/                # adminlte2 (admin) - public (site): templates, _partials
 
 - [ ] Expand the test suite - `tests/unit/` currently holds **example** offline unit
       tests; DB-backed and HTTP-level coverage still to come.
-- [ ] CI pipeline for build + static analysis.
+- [x] CI pipeline - `.github/workflows/ci.yml` runs a matrix across PHP 8.1/8.2/8.3/8.4
+      (lint all sources + the offline suite; 8.1 is a non-blocking boundary run).
+- [ ] Extend CI with static analysis (e.g. phpstan/psalm).
 
 ## License
 

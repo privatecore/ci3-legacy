@@ -1,26 +1,29 @@
 {
-	"description": "The CodeIgniter framework",
-	"name": "codeigniter/framework",
-	"type": "project",
-	"homepage": "https://codeigniter.com",
-	"license": "MIT",
-	"support": {
-		"forum": "http://forum.codeigniter.com/",
-		"wiki": "https://github.com/bcit-ci/CodeIgniter/wiki",
-		"slack": "https://codeigniterchat.slack.com",
-		"source": "https://github.com/bcit-ci/CodeIgniter"
-	},
-	"require": {
-		"php": ">=8.2"
-	},
-	"require-dev": {
-		"phpunit/phpunit": "^9.6"
-	},
-	"scripts": {
-		"test": "phpunit --color=always --configuration tests/phpunit.xml",
-		"test:coverage": [
-			"@putenv XDEBUG_MODE=coverage",
-			"phpunit --color=always --coverage-text --configuration tests/phpunit.xml"
-		]
-	}
+    "name": "privatecore/ci3-legacy",
+    "description": "Hardened CodeIgniter 3.1.13 application foundation for PHP 8.2+: ActiveRecord model layer, ACL, theme engine, CRUD admin, versioned migrations, Docker Compose stack and an offline PHPUnit suite.",
+    "type": "project",
+    "keywords": [
+        "codeigniter", "codeigniter3", "ci3", "php", "php8", "php82",
+        "legacy-modernization", "scaffold", "boilerplate", "starter-kit",
+        "docker", "docker-compose", "phpunit", "acl", "mvc"
+    ],
+    "homepage": "https://github.com/privatecore/ci3-legacy",
+    "license": "MIT",
+    "require": {
+        "php": ">=8.2"
+    },
+    "require-dev": {
+        "phpunit/phpunit": "^9.6"
+    },
+    "scripts": {
+        "test": "phpunit --color=always --configuration tests/phpunit.xml",
+        "test:coverage": [
+            "@putenv XDEBUG_MODE=coverage",
+            "phpunit --color=always --coverage-text --configuration tests/phpunit.xml"
+        ],
+        "lint": "find application system tests index.php -name '*.php' -print0 | xargs -0 -n1 php -l"
+    },
+    "config": {
+        "sort-packages": true
+    }
 }

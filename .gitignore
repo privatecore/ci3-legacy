@@ -19,9 +19,13 @@ assets/*
 sitemap.xml
 tmp
 /.env*
+!/.env.example
 
 # Composer
 /vendor/
+
+# Node.js / npm
+node_modules/
 
 # Docker
 /docker/mysql/data/
@@ -56,6 +60,7 @@ Thumbs.db
 *.bak
 *.diff
 *.lock
+!composer.lock
 *.log
 *.orig
 *.patch

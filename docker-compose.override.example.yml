@@ -1,0 +1,10 @@
+# Copy to docker-compose.override.yml and adjust — that name is gitignored,
+# docker-compose.yml itself must not be edited.
+#
+#   cp docker-compose.override.example.yml docker-compose.override.yml
+
+services:
+  my-application:
+    # Rootless/Podman hosts: map the container's pool user onto your own uid so
+    # bind-mounted files are not owned by root.
+    userns_mode: keep-id

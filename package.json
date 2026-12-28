@@ -1,0 +1,16 @@
+{
+    "private": true,
+    "description": "Asset minification pipeline for ci3-legacy themes.",
+    "scripts": {
+        "build": "gulp",
+        "css": "gulp css",
+        "js": "gulp js"
+    },
+    "devDependencies": {
+        "gulp": "^4.0.2",
+        "gulp-cli": "^2.3.0",
+        "gulp-cssnano": "^2.1.3",
+        "gulp-plumber": "^1.2.1",
+        "gulp-terser": "^2.1.0"
+    }
+}

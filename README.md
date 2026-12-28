@@ -18,8 +18,8 @@ CRUD-ready admin scaffolding. The application layer extends CI3 without core hac
 - **Controller layering** - `Admin`, `Public`, `Ajax`, `Cli` and `File` base controllers
   split application areas; CLI endpoints are guarded by an `is_cli()` check.
 - **Multi-segment routing targets** - `MY_Router` decomposes directory/class/method style
-  targets for `default_controller` (and the catch-all/404 routes), on top of CI3's native
-  sub-directory controllers.
+  targets for `default_controller`, on top of CI3's native sub-directory controllers
+  (`404_override` targets stay stock-routed).
 - **Hooks as middleware** - `trim_post` (pre-system input cleanup) and `compress_html`
   (output minification) are wired in; `force_ssl` and UTM-tracking hooks ship as ready-to-enable examples.
 
@@ -58,7 +58,7 @@ CRUD-ready admin scaffolding. The application layer extends CI3 without core hac
   copy-pasted boilerplate.
 - **Theme engine** (`Theme` library) - separate `public` and admin themes
   (AdminLTE2 bundled), fluent view/template API, per-theme `init.php`/`functions.php`,
-  decomposed `_partials` / `_modules` includes.
+  decomposed `_partials` includes.
 - **Batteries included** - `Cart`, `Curl`, `Format`, `Recaptcha`, `MY_Upload`,
   `MY_Pagination` (links/sorting/per-page HTML), `MY_Email`, `MY_Image_lib`,
   `MY_Profiler`; language files in English.
@@ -78,9 +78,10 @@ CRUD-ready admin scaffolding. The application layer extends CI3 without core hac
 
 ## Requirements
 
-- PHP **>= 8.2** with `gd`, `mysqli` (project floor, also enforced by `composer.json`; the
+- PHP **>= 8.2** with `gd`, `mysqli` (version floor enforced by `composer.json`; the
   version is the lowest currently maintained per [php.net/supported-versions](https://www.php.net/supported-versions.php);
-  container and Dev Container default: **8.4**)
+  container and Dev Container default: **8.4** - the extensions are installed in the
+  containers and CI but not declared in `composer.json`)
 - MySQL/MariaDB
 - Docker + Docker Compose v2 (recommended, zero-config)
 - Optional: VS Code + Dev Containers extension, Node.js for asset minification
@@ -96,7 +97,9 @@ docker compose up -d --build
 - phpMyAdmin: <http://localhost:8081>
 - Migrations (demo schema + demo rows):
   `docker compose exec my-application php index.php cli/migrate latest`
-  -> login `admin@example.com` / `Admin!2026` (seeded for demonstration - replace it)
+  -> login `admin@example.com` / `Admin!2026` (seeded for demonstration - replace it;
+  `editor@example.com` / `Editor!2026` and disabled `blocked@example.com` / `Blocked!2026`
+  are seeded too)
 - Tests (offline examples): `composer install && composer test`
 
 ## Project structure
@@ -117,7 +120,7 @@ application/
 └── views/             # error views only - everything else is rendered by themes
 docker/                # php-fpm - nginx (templates + snippets) - mysql
 tests/                 # example offline unit tests (PHPUnit 9, no DB required)
-themes/                # adminlte2 (admin) - public (site): templates, _partials/_modules, assets
+themes/                # adminlte2 (admin) - public (site): templates, _partials, assets
 ```
 
 ## Roadmap

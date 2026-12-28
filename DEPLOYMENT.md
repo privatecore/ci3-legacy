@@ -46,8 +46,8 @@ Notes:
   migration per table (`settings`, `users`, `acl_permissions`, `acl_user_access`,
   `acl_user_permissions`, `login_attempt`), each seeding **example demo data**
   (12 settings rows, users `admin@example.com` / `Admin!2026`, `editor@example.com` /
-  `Editor!2026`, ACL grants). Treat them as a starting point: replace the seed rows
-  with your own migrations for real projects.
+  `Editor!2026`, disabled `blocked@example.com` / `Blocked!2026`, ACL grants). Treat them
+  as a starting point: replace the seed rows with your own migrations for real projects.
 - The CLI migration runner requires `$config['migration_enabled'] = TRUE` in
   `application/config/migration.php` (CI3 keeps it off by default); switch it on in
   the environment folder or flip it per release.
@@ -104,7 +104,8 @@ these folders are gitignored - keep them on the server (or manage via config man
 Create `application/config/production/`:
 
 - `config.php` - `$config['base_url'] = 'https://<domain>/'`,
-  `$config['encryption_key'] = '<random secret>'` (empty in the committed config),
+  `$config['encryption_key'] = '<random secret>'` (empty in the committed config; `base_url`
+  itself holds the `'<url>'` placeholder there),
   keep `display_errors` off (the front controller already does this for `production`).
 - `database.php` - real DSN/hostname/user/password; never the `.env.example` defaults.
 
@@ -145,13 +146,14 @@ endpoints are not web-reachable.
 ### 2.6 Assets
 
 ```bash
-npm install gulp gulp-cli gulp-plumber gulp-cssnano gulp-terser
-gulp
+npm install
+npm run build        # minifies css + js in every theme (or: npm run css / npm run js)
 ```
 
-Heads-up: `gulpfile.js` currently globs `themes/default/assets/**` while the repo
-ships `themes/adminlte2` and `themes/public` - point the globs at your theme(s)
-before relying on the minified output.
+`gulpfile.js` minifies in place across all shipped themes
+(`themes/*/assets/css/**/*.css` and `themes/*/assets/js/**/*.js`), skipping
+`*.min.*` and `themes/adminlte2/assets/bower_components/**`. The gulp packages
+are already listed in `package.json` `devDependencies`.
 
 ### 2.7 PHP settings
 
@@ -173,9 +175,10 @@ verified on the docker stack:
    anonymous users to `admin/auth/login`.
 2. Login: success; wrong password rejected; after `login_max_attempts` within `login_max_time`
    the throttle message appears (values live in `config/core.php`).
-3. Users CRUD: add / edit without changing the password / clone / delete; editing a record keeps
-   email-uniqueness valid for itself; changing one's own password logs the session out, editing
-   only the name does not.
+3. Users CRUD: add / edit without changing the password / delete (deleting one's own account is
+   refused); editing a record keeps email-uniqueness valid for itself; changing one's own password
+   logs the session out, editing only the name does not. (`clone` exists only in the generic
+   `Admin_Controller` scaffolding and is not wired into the `User` controller.)
 4. Settings: save modified values -> success; re-saving the identical form -> still success;
    serialized array values round-trip through `Setting_model::decode_value()`.
 5. List views: `?limit=999999&offset=-5&sort=password&dir=bogus` falls back to whitelisted
@@ -185,7 +188,7 @@ verified on the docker stack:
    and `csrf_exclude_uris = array()`; the environment folders are gitignored. Once you
    enable it in `application/config/<ENVIRONMENT>/config.php`: POST without a valid
    token -> 403, and add any ajax endpoints to `csrf_exclude_uris` yourself.
-7. Unknown URL renders the public welcome page (catch-all route). Admin: Dashboard and
+7. Unknown URL renders the themed 404 page (`404_override` -> `errors/error_404`). Admin: Dashboard and
    Auth are open to any logged-in user (`$acl_key = ''`). **Known limitation**:
    `Settings` and `User` controllers do not declare an explicit `$acl_key` (NULL), the
    `is_allowed()` gate treats NULL as denied and renders the themed 403 for everyone -

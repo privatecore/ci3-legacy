@@ -2,3 +2,21 @@
 # Requires Git 2.10+ to work correctly.
 # https://docs.github.com/en/get-started/getting-started-with-git/configuring-git-to-handle-line-endings
 * text=auto eol=lf
+
+# --- GitHub language statistics and diff rendering --------------------------
+# Application code is PHP: controllers, models, libraries and core extensions
+# live in application/, while themes/*/views hold the templates. The AdminLTE2
+# theme bundles a bower_components tree of third-party packages (Bootstrap,
+# jQuery, Font Awesome and plugins), so mark it vendored to keep language and
+# contributor stats focused on the project's own sources.
+themes/adminlte2/assets/bower_components/** linguist-vendored
+# Minified JS/CSS and source maps are build output generated from readable
+# sources (AdminLTE LESS/JS builds and plugins); treat them as generated so
+# GitHub collapses diffs and excludes them from language statistics.
+**/*.min.js   linguist-generated
+**/*.min.css  linguist-generated
+**/*.map      linguist-generated
+
+# system/ is upstream CodeIgniter 3.1.13 with inline-commented PHP 8.2+
+# compatibility patches maintained in this project, so it is intentionally
+# not marked vendored and remains part of the tracked language statistics.

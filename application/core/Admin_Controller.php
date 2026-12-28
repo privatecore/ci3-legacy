@@ -73,7 +73,7 @@ class Admin_Controller extends MY_Controller {
 		{
 			if ($this->acl->is_allowed($this->acl_key) === FALSE)
 			{
-				log_message('error', 'ACL: user #'.$this->acl->get_user('id').' denied key "'.$acl_key
+				log_message('error', 'ACL: user #'.$this->acl->get_user('id').' denied key "'.$this->acl_key
 					.'" on '.$this->uri->uri_string());
 
 				$this->show_error(HTTP_FORBIDDEN);
